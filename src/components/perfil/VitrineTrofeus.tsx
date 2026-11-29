@@ -1,22 +1,57 @@
 // =============================================================
 // VITRINE DE TROFÉUS (v87 «TROFÉUS QUE SE MOSTRAM») — Perfil
+// v92 «OS TROFÉUS SEGUEM A CONTA»
 // ─────────────────────────────────────────────────────────────
 // Apresenta os troféus REAIS derivados pelo núcleo trofeus.ts:
 // só campeonatos/ligas fechados com «eu» em 1.º lugar. Estado
 // vazio honesto com caminho real para /tournaments. Os números
-// (troféus · pódios · competições) vêm TODOS da store do aparelho
-// — nada é inventado, nada finge servidor.
+// (troféus · pódios · competições) vêm TODOS do estado real do
+// e-sport — nada é inventado, nada finge servidor.
+//
+// v92 — dois furos reais fechados:
+//   1. a vitrine era um SNAPSHOT da montagem (useMemo []): a
+//      absorção/pull da conta disparam `bateu:esport` DEPOIS do
+//      1.º render e a v91 já atualizava as listas de torneios/ligas
+//      — a vitrine ficava CONGELADA até reload (troféus do servidor
+//      nunca apareciam sem recarregar). Re-lê FRESCO da chave ativa
+//      (convidado ↔ conta), padrão v91 das superfícies.
+//   2. a nota dizia «vivem neste dispositivo» — FALSO desde a v91
+//      para contas sincronizadas. A nota declara AGORA o estado real:
+//      convidado (aparelho + convite honesto) · a guardar · na conta ·
+//      migração pendente (PGRST205 declarado) · erro com o motivo.
 // =============================================================
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Trophy, Medal, Building2, User, ChevronRight, Swords, CalendarDays } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { trofeusDoAparelho, type TrofeuEsport } from "@/lib/trofeus";
+import { trofeusDoAparelho, type ResumoTrofeus, type TrofeuEsport } from "@/lib/trofeus";
+import ChipSincEsport from "@/components/esport/ChipSincEsport";
+import { useEsportSinc } from "@/lib/esportStore";
 
 export default function VitrineTrofeus() {
   const { t } = useLanguage();
-  const resumo = useMemo(() => trofeusDoAparelho(), []);
+  const { sinc, motivo } = useEsportSinc();
+  // v92: leitura FRESCA + ouvinte `bateu:esport` (padrão v91 das listas
+  // — a store da conta anuncia absorção/pull e a vitrine re-lê da
+  // CHAVE ATIVA; zero segunda store, zero snapshots velhos)
+  const [resumo, setResumo] = useState<ResumoTrofeus>(() => trofeusDoAparelho());
+  useEffect(() => {
+    const reler = () => setResumo(trofeusDoAparelho());
+    window.addEventListener("bateu:esport", reler);
+    return () => window.removeEventListener("bateu:esport", reler);
+  }, []);
+  // v92: nota honesta POR ESTADO REAL de sincronização (o convidado
+  // mantém a verdade do aparelho + convite; conta declara o que segue)
+  const nota = sinc === "sincronizado"
+    ? t("perfil.trofeus.nota.sinc.conta")
+    : sinc === "aSincronizar"
+      ? t("perfil.trofeus.nota.sinc.aguardar")
+      : sinc === "migracao"
+        ? t("perfil.trofeus.nota.sinc.migracao")
+        : sinc === "erro"
+          ? t("perfil.trofeus.nota.sinc.erro", { motivo: motivo || "—" })
+          : t("perfil.trofeus.nota");
 
   return (
     <Card className="glass border-amber-500/30 mb-8" data-testid="perfil-trofeus">
@@ -26,6 +61,9 @@ export default function VitrineTrofeus() {
             <Trophy className="h-4 w-4 text-amber-400" />
             {t("perfil.trofeus.titulo")}
           </p>
+          {/* v92: o chip da conta (v91) entra na vitrine — para convidado
+              não rende nada (nada finge), registado declara o estado real */}
+          <ChipSincEsport variante="chip" />
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]" data-testid="perfil-trofeus-stats">
             <span className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-2 py-1 font-bold text-amber-200" data-testid="perfil-trofeus-chip-trofeus">
               {resumo.trofeus.length} {t("perfil.trofeus.chip.trofeus")}
@@ -58,9 +96,9 @@ export default function VitrineTrofeus() {
           </div>
         )}
 
-        <p className="mt-3 text-[11px] text-muted-foreground flex items-start gap-1.5" data-testid="perfil-trofeus-nota">
+        <p className="mt-3 text-[11px] text-muted-foreground flex items-start gap-1.5" data-testid="perfil-trofeus-nota" data-sinc={sinc}>
           <CalendarDays className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-          {t("perfil.trofeus.nota")}
+          {nota}
         </p>
       </CardContent>
     </Card>

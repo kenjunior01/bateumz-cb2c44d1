@@ -13,6 +13,14 @@
 //   · competições = torneios/ligas onde «eu» esteve inscrito.
 // PURO DE VERDADE: NÃO chama expirarPendentes nem grava nada —
 // derivar não pode mutar a store (byte-a-byte igual antes/depois).
+//
+// v92 «OS TROFÉUS SEGUEM A CONTA»: o nome «DoAparelho» é histórico —
+// desde a v91 a leitura passa pela CHAVE ATIVA (lerEsport →
+// definirChaveEsportAtiva, instalada pela esportStore): convidado lê
+// o ficheiro clássico; conta vincula e lê o cache POR CONTA unido
+// (absorção + pull). Derivar é uma função PURA da chave ativa: trocar
+// a chave troca a vitrine SEM reload — a regra de derivação NÃO mudou
+// (byte-a-byte, suíte v87 intacta).
 // =============================================================
 import { lerEsport, jogoEsport, type OrganizadorEsport } from "./esport";
 

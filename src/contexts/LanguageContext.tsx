@@ -35,7 +35,11 @@ const translations: Partial<Record<Lang, Dict>> = {
     "perfil.trofeus.vazio.titulo": "No trophies yet",
     "perfil.trofeus.vazio.sub": "Only REAL wins belong here: close a tournament or a league as the 1st placed.",
     "perfil.trofeus.vazio.cta": "See tournaments and leagues",
-    "perfil.trofeus.nota": "Trophies live on this device — like all Bateu e-sport.",
+    "perfil.trofeus.nota": "Trophies live on this device — sign in and they start following your account.",
+    "perfil.trofeus.nota.sinc.conta": "Your trophies follow your account — they appear on any device you sign in on.",
+    "perfil.trofeus.nota.sinc.aguardar": "Saving your trophies to your account…",
+    "perfil.trofeus.nota.sinc.migracao": "The server migration hasn't been applied yet — for now trophies live on this device (declared, nothing fakes).",
+    "perfil.trofeus.nota.sinc.erro": "Couldn't sync ({motivo}) — trophies live on this device for now.",
 
     // ===== v86 E-SPORT: kart how-to-play + tournaments/leagues/companies =====
     "kart.forma.titulo": "How to play",
@@ -1708,7 +1712,11 @@ const translations: Partial<Record<Lang, Dict>> = {
     "perfil.trofeus.vazio.titulo": "Ainda sem troféus",
     "perfil.trofeus.vazio.sub": "Só vitórias REAIS entram aqui: fecha um torneio ou uma liga como 1.º classificado.",
     "perfil.trofeus.vazio.cta": "Ver torneios e ligas",
-    "perfil.trofeus.nota": "Troféus do aparelho — vivem neste dispositivo, como todo o e-sport do Bateu.",
+    "perfil.trofeus.nota": "Troféus vivem neste aparelho — inicia sessão e passam a seguir a tua conta.",
+    "perfil.trofeus.nota.sinc.conta": "Os teus troféus seguem a conta — aparecem em qualquer dispositivo onde inicies sessão.",
+    "perfil.trofeus.nota.sinc.aguardar": "A guardar os teus troféus na conta…",
+    "perfil.trofeus.nota.sinc.migracao": "A migração do servidor ainda não foi aplicada — por agora os troféus vivem neste aparelho (declarado, nada finge).",
+    "perfil.trofeus.nota.sinc.erro": "Não foi possível sincronizar ({motivo}) — os troféus vivem neste aparelho por agora.",
 
     // ===== v86 E-SPORT: forma de jogar do kart + torneios/ligas/empresas =====
     "kart.forma.titulo": "Forma de jogar",
@@ -3321,7 +3329,11 @@ const translations: Partial<Record<Lang, Dict>> = {
     "perfil.trofeus.vazio.titulo": "Ainda sem troféus",
     "perfil.trofeus.vazio.sub": "Só vitórias REAIS entram aqui: feche um torneio ou uma liga como 1.º colocado.",
     "perfil.trofeus.vazio.cta": "Ver torneios e ligas",
-    "perfil.trofeus.nota": "Troféus do aparelho — vivem neste dispositivo, como todo o e-sport do Bateu.",
+    "perfil.trofeus.nota": "Troféus vivem neste aparelho — faça login e passam a seguir a sua conta.",
+    "perfil.trofeus.nota.sinc.conta": "Seus troféus seguem a conta — aparecem em qualquer dispositivo em que você fizer login.",
+    "perfil.trofeus.nota.sinc.aguardar": "Salvando seus troféus na conta…",
+    "perfil.trofeus.nota.sinc.migracao": "A migração do servidor ainda não foi aplicada — por enquanto os troféus vivem neste aparelho (declarado, nada finge).",
+    "perfil.trofeus.nota.sinc.erro": "Não foi possível sincronizar ({motivo}) — os troféus vivem neste aparelho por enquanto.",
 
     // ===== v86 E-SPORT: forma de jogar do kart + torneios/ligas/empresas =====
     "kart.forma.titulo": "Jeito de jogar",
@@ -4692,7 +4704,11 @@ const translations: Partial<Record<Lang, Dict>> = {
     "perfil.trofeus.vazio.titulo": "Aún sin trofeos",
     "perfil.trofeus.vazio.sub": "Solo las victorias REALES entran aquí: cierra un torneo o una liga como 1.º clasificado.",
     "perfil.trofeus.vazio.cta": "Ver torneos y ligas",
-    "perfil.trofeus.nota": "Trofeos del aparato — viven en este dispositivo, como todo el e-sport de Bateu.",
+    "perfil.trofeus.nota": "Los trofeos viven en este aparato — inicia sesión y pasan a seguir tu cuenta.",
+    "perfil.trofeus.nota.sinc.conta": "Tus trofeos siguen tu cuenta — aparecen en cualquier dispositivo donde inicies sesión.",
+    "perfil.trofeus.nota.sinc.aguardar": "Guardando tus trofeos en tu cuenta…",
+    "perfil.trofeus.nota.sinc.migracao": "La migración del servidor aún no se ha aplicado — por ahora los trofeos viven en este aparato (declarado, nada finge).",
+    "perfil.trofeus.nota.sinc.erro": "No se pudo sincronizar ({motivo}) — los trofeos viven en este aparato por ahora.",
 
     // ===== v86 E-SPORT: cómo jugar al kart + torneos/ligas/empresas =====
     "kart.forma.titulo": "Forma de jugar",
@@ -5856,7 +5872,11 @@ const translations: Partial<Record<Lang, Dict>> = {
     "perfil.trofeus.vazio.titulo": "Pas encore de trophées",
     "perfil.trofeus.vazio.sub": "Seules les victoires RÉELLES entrent ici : termine un tournoi ou une ligue en 1ʳᵉ place.",
     "perfil.trofeus.vazio.cta": "Voir tournois et ligues",
-    "perfil.trofeus.nota": "Trophées de l'appareil — ils vivent sur cet appareil, comme tout l'e-sport du Bateu.",
+    "perfil.trofeus.nota": "Les trophées vivent sur cet appareil — connecte-toi et ils suivent ton compte.",
+    "perfil.trofeus.nota.sinc.conta": "Tes trophées suivent ton compte — ils apparaissent sur n'importe quel appareil où tu te connectes.",
+    "perfil.trofeus.nota.sinc.aguardar": "Enregistrement de tes trophées sur ton compte…",
+    "perfil.trofeus.nota.sinc.migracao": "La migration du serveur n'a pas encore été appliquée — pour l'instant les trophées vivent sur cet appareil (déclaré, rien ne fait semblant).",
+    "perfil.trofeus.nota.sinc.erro": "Impossible de synchroniser ({motivo}) — les trophées vivent sur cet appareil pour l'instant.",
 
     // ===== v86 E-SPORT : façon de jouer au kart + tournois/ligues/entreprises =====
     "kart.forma.titulo": "Façon de jouer",
@@ -6987,7 +7007,11 @@ const translations: Partial<Record<Lang, Dict>> = {
     "perfil.trofeus.vazio.titulo": "अभी कोई ट्रॉफ़ी नहीं",
     "perfil.trofeus.vazio.sub": "यहाँ केवल असली जीत आती है: कोई टूर्नामेंट या लीग पहली रैंक पर बंद करें।",
     "perfil.trofeus.vazio.cta": "टूर्नामेंट और लीग देखें",
-    "perfil.trofeus.nota": "ट्रॉफ़ी इस डिवाइस पर रहते हैं — जैसे बतेउ का सारा ई-स्पोर्ट।",
+    "perfil.trofeus.nota": "ट्रॉफ़ी इस डिवाइस पर रहते हैं — साइन इन करें और वे आपके खाते का पालन करने लगते हैं।",
+    "perfil.trofeus.nota.sinc.conta": "आपके ट्रॉफ़ी आपके खाते का पालन करते हैं — जिस डिवाइस पर आप साइन इन करते हैं वहां दिखाई देते हैं।",
+    "perfil.trofeus.nota.sinc.aguardar": "आपके ट्रॉफ़ी आपके खाते में सहेजे जा रहे हैं…",
+    "perfil.trofeus.nota.sinc.migracao": "सर्वर माइग्रेशन अभी तक लागू नहीं हुआ है — फ़िलहाल ट्रॉफ़ी इस डिवाइस पर रहते हैं (घोषित, कुछ भी दिखावा नहीं)।",
+    "perfil.trofeus.nota.sinc.erro": "सिंक नहीं हो सका ({motivo}) — ट्रॉफ़ी फ़िलहाल इस डिवाइस पर रहते हैं।",
 
     // ===== v86 E-SPORT: कार्ट खेलने का तरीका + टूर्नामेंट/लीग/कंपनियाँ =====
     "kart.forma.titulo": "खेलने का तरीका",

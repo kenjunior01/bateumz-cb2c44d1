@@ -21,6 +21,12 @@
 // (absorção + pull). Derivar é uma função PURA da chave ativa: trocar
 // a chave troca a vitrine SEM reload — a regra de derivação NÃO mudou
 // (byte-a-byte, suíte v87 intacta).
+//
+// v93 «O SELO DO PRÉMIO»: cada troféu passa a CARREGAR o estado REAL
+// do claim da fonte (torneio/liga: premioReclamado, campo que existe
+// desde a v86 e viaja no esport_conta desde a v91) — a vitrine mostra
+// o selo sem duplicar regras: claimed só se a fonte diz === true
+// (undefined/podre → false: nada de «quase reclamado» inventado).
 // =============================================================
 import { lerEsport, jogoEsport, type OrganizadorEsport } from "./esport";
 
@@ -34,6 +40,7 @@ export interface TrofeuEsport {
   premioPontos: number;
   formato: "campeonato" | "eliminatoria" | "liga";
   fechadoEm: number; // 1.º evento do histórico acima do fim, ou fallback terminaEm/criadoEm
+  premioReclamado: boolean; // v93: estado REAL do claim na fonte (=== true; podre → false)
 }
 
 export interface ResumoTrofeus {
@@ -100,6 +107,7 @@ export function trofeusDoAparelho(_agoraMs = Date.now()): ResumoTrofeus {
         premioPontos: t.premioPontos,
         formato: t.formato,
         fechadoEm: fechadoEmDe(t),
+        premioReclamado: t.premioReclamado === true, // v93: anti-podre — só claimed PROVADO
       });
     } else if (t.formato === "campeonato" && (posEu === 1 || posEu === 2)) {
       podios += 1; // eliminatória eliminada não é pódio (não há jogo de 3.º lugar)
@@ -125,6 +133,7 @@ export function trofeusDoAparelho(_agoraMs = Date.now()): ResumoTrofeus {
         premioPontos: l.premioPontos,
         formato: "liga",
         fechadoEm: fechadoEmDe(l),
+        premioReclamado: l.premioReclamado === true, // v93: anti-podre — só claimed PROVADO
       });
     } else if (posEu === 1 || posEu === 2) {
       podios += 1;

@@ -181,7 +181,13 @@ const ICONES = { cogumelo: "🍄", cogumelo3: "🍄×3", casca: "🟢", cascaAlv
     if (fimAttr === "1") {
       payoutTxt = ((await pg.locator('[data-testid="kart-payout-num"]').innerText().catch(() => "")) || "").trim();
       payoutReal = (await pg.evaluate(() => window.__kart?.estado()?.payout?.moedas ?? -1).catch(() => -1)) ?? -1;
-      if (payoutTxt === String(payoutReal)) payoutOk = true;
+      // v96: o «+» vive DENTRO do span (contrato v65 do innerText /\+\d+/ — comentário do
+      // ContagemPayout no BateuKart.tsx) — o alvo EXATO é «+N». A comparação antiga
+      // String(payoutReal) sem o «+» falhava SEMPRE neste sandbox COM BASE LIMPA v95
+      // (stash → 33/1 com a MESMA linha: «+400 = payout.moedas 400» — prova de baseline,
+      // diferença de build do chromium no innerText de nós de texto contíguos, NÃO é
+      // regressão da v96).
+      if (payoutTxt === `+${payoutReal}`) payoutOk = true;
     }
     await dormir(300);
   }

@@ -6199,3 +6199,61 @@ html[data-contraste="alto"] :where(a, button, summary, [tabindex]):focus-visible
 @media (prefers-reduced-motion: reduce) {
   .kart-confete, .kart-roleta-rodando, .kart-roleta-pop, .kart-recorde-brilho { animation: none; }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   v96 «KART EM GRANDE» — os MOMENTOS da corrida + o AMBIENTE do menu
+   (transform/opacity/filter só; prefers-reduced-motion desliga TUDO —
+   o banner sem animação CONTINUA a mostrar o texto, o flash nem
+   nasce: o TS salta-o, aqui é só a segunda linha de defesa)
+   ═══════════════════════════════════════════════════════════ */
+@keyframes kart-ultima-anim {
+  0%   { transform: scale(0.55) translateY(14px); opacity: 0; }
+  18%  { transform: scale(1.12) translateY(0); opacity: 1; }
+  28%  { transform: scale(1); }
+  82%  { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.06); opacity: 0; }
+}
+.kart-ultima-anim { animation: kart-ultima-anim 2.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes kart-chegada-flash {
+  0%   { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+.kart-chegada-flash {
+  background:
+    radial-gradient(ellipse at center, rgba(255,255,255,0.95) 0%, rgba(255,237,200,0.85) 45%, rgba(255,190,120,0.6) 100%);
+  animation: kart-chegada-flash 0.7s ease-out both;
+}
+
+/* AMBIENTE do menu: linhas de velocidade diagonais + duas auroras lentas */
+@keyframes kart-ambiente-linhas {
+  0%   { background-position: 0 0, 0 0; }
+  100% { background-position: 560px 280px, 560px 280px; }
+}
+.kart-ambiente-linhas {
+  background-image:
+    repeating-linear-gradient(115deg,
+      rgba(255,255,255,0.045) 0px, rgba(255,255,255,0.045) 2px,
+      transparent 2px, transparent 110px),
+    repeating-linear-gradient(115deg,
+      rgba(255,170,70,0.05) 0px, rgba(255,170,70,0.05) 1.5px,
+      transparent 1.5px, transparent 170px);
+  animation: kart-ambiente-linhas 9s linear infinite;
+}
+@keyframes kart-ambiente-aurora {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.55; }
+  50%      { transform: translate(70px, -46px) scale(1.12); opacity: 0.8; }
+}
+.kart-ambiente-aurora {
+  width: 34rem; height: 34rem; border-radius: 9999px;
+  filter: blur(90px);
+  animation: kart-ambiente-aurora 11s ease-in-out infinite;
+}
+.kart-ambiente-aurora-a { background: radial-gradient(circle, rgba(249,115,22,0.32), transparent 65%); }
+.kart-ambiente-aurora-b { background: radial-gradient(circle, rgba(190,60,220,0.22), transparent 65%); animation-delay: -5.5s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kart-ultima-anim, .kart-chegada-flash, .kart-ambiente-linhas, .kart-ambiente-aurora { animation: none; }
+  .kart-chegada-flash { opacity: 0; } /* decorativo: nem aparece estático */
+  .kart-ultima-anim { opacity: 1; transform: none; } /* o TEXTO continua honesto */
+}

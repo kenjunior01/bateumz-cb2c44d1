@@ -207,6 +207,28 @@ export default function BateuKart({ onScore, onExit }: Props) {
   }, [pararRoleta]);
   // ── v95 DESKTOP: minimapa MAIOR no ecrã grande (o desenho usa mini.width — escala sozinho) ──
   const [miniLado, setMiniLado] = useState(140);
+  // ── v96 ÚLTIMA VOLTA + FLASH DE CHEGADA: os dois MOMENTOS da corrida, com gatilho REAL ──
+  //    banner: aviso voltaNova === TOTAL de voltas (o core é quem manda) · flash: transição REAL
+  //    corrida→fim no hud. Só em CORRIDAS (a batalha tem os seus avisos), o flash é decorativo
+  //    (zero texto), prefers-reduced-motion respeitado, ZERO timers órfãos (contrato v95).
+  const voltasTotalRef = useRef(4);                           // total REAL da corrida EM CURSO
+  const bannerTimerRef = useRef<number | null>(null);
+  const [bannerUltima, setBannerUltima] = useState(false);
+  const flashTimerRef = useRef<number | null>(null);
+  const [flashChegada, setFlashChegada] = useState(false);
+  const faseAnteriorRef = useRef<string>("");
+  const limparMomentos = useCallback(() => {
+    if (bannerTimerRef.current !== null) { window.clearTimeout(bannerTimerRef.current); bannerTimerRef.current = null; }
+    if (flashTimerRef.current !== null) { window.clearTimeout(flashTimerRef.current); flashTimerRef.current = null; }
+    setBannerUltima(false);
+    setFlashChegada(false);
+  }, []);
+  useEffect(() => () => limparMomentos(), [limparMomentos]);   // morrem com o componente
+  const mostrarUltimaVolta = useCallback(() => {
+    setBannerUltima(true);
+    if (bannerTimerRef.current !== null) window.clearTimeout(bannerTimerRef.current);
+    bannerTimerRef.current = window.setTimeout(() => { bannerTimerRef.current = null; setBannerUltima(false); }, 2100);
+  }, []);
 
   const pushToast = useCallback((texto: string, tipo: Toast["tipo"]) => {
     const id = toastSeq.current++;
@@ -334,6 +356,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
     if (!def) return;
     const leve = new URLSearchParams(window.location.search).has("kart-leve") || qualidade === "leve" || ehToque;
     const recordeAnterior = lerSave().recordes[pistaId] ?? Infinity;
+    voltasTotalRef.current = inicioRede ? inicioRede.voltas : voltasSel; // v96: total REAL desta corrida
 
     const motor = new MotorKart({
       canvas: canvasRef.current,
@@ -350,6 +373,18 @@ export default function BateuKart({ onScore, onExit }: Props) {
       som: adaptadorSomKart(somGlobal()), // v67
       batalha: modoJogoRef.current === "batalha", // v68
       aoHud: (e) => {
+        // v96: FLASH DE CHEGADA — a transição REAL corrida→fim (só corridas; decorativo; o
+        // prefers-reduced-motion salta-o — é decoração, sem informação).
+        if (faseAnteriorRef.current === "corrida" && e.fase === "fim" && modoJogoRef.current !== "batalha") {
+          try {
+            if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+              if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+              setFlashChegada(true);
+              flashTimerRef.current = window.setTimeout(() => { flashTimerRef.current = null; setFlashChegada(false); }, 700);
+            }
+          } catch { /* sem matchMedia — sem flash */ }
+        }
+        faseAnteriorRef.current = e.fase;
         // v66 ONLINE: o payout é DO APARELHO — calculado localmente 1× quando a sala fecha
         if (e.fase === "fim" && !e.payout && modoRedeRef.current && !fimRedeRef.current) {
           fimRedeRef.current = true;
@@ -364,7 +399,13 @@ export default function BateuKart({ onScore, onExit }: Props) {
       aoAviso: (a: AvisosKart) => {
         if (a.itemNovo) { pushToast(`${ICONES_ITEM[a.itemNovo] ?? ""} ${t(`kart.item.${a.itemNovo}`)}`, "item"); iniciarRoleta(); } // v95: anúncio com roleta
         if (a.golpeRecebido) pushToast(t("kart.golpeRecebido", { item: a.golpeRecebido === "raio" ? "⚡" : t(`kart.item.${a.golpeRecebido}`) }), "golpe");
-        if (a.voltaNova && modoJogoRef.current !== "batalha") pushToast(t("kart.voltaNova", { n: String(a.voltaNova) }), "info");
+        if (a.voltaNova && modoJogoRef.current !== "batalha") {
+          if (a.voltaNova === voltasTotalRef.current && voltasTotalRef.current >= 2) {
+            mostrarUltimaVolta(); // v96: a ÚLTIMA VOLTA tem BANNER — o toast fica para as voltas normais
+          } else {
+            pushToast(t("kart.voltaNova", { n: String(a.voltaNova) }), "info");
+          }
+        }
         if (a.derivaTurbo) {
           pushToast(a.derivaTurbo === 2 ? t("kart.turboLaranja") : t("kart.turboAzul"), "turbo");
           if (a.derivaTurbo === 2) miniTurbosRef.current++; // v70: contador honesto para desafios
@@ -410,6 +451,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
     return () => {
       window.removeEventListener("keydown", aoTecla);
       cancelAnimationFrame(rafMini.current);
+      limparMomentos(); // v96: ZERO estados/timers de momentos entre corridas
       if (inicioRede) redeRef.current?.definirFonteEntrada(null);
       motorRef.current?.destruir();
       motorRef.current = null;
@@ -551,19 +593,31 @@ export default function BateuKart({ onScore, onExit }: Props) {
     const stats = statsDe(kartSel, melhoriasDe(save, kartSel));
     return (
       <div className="fixed inset-0 z-[80] bg-gradient-to-b from-slate-950 via-orange-950 to-slate-950 overflow-y-auto" data-testid="kart-menu">
-        <div className="min-h-full flex flex-col items-center justify-center px-4 py-8">
+        {/* v96: AMBIENTE do menu — linhas de velocidade + auroras (CSS puro, decorativo,
+            aria-hidden + pointer-events-none; prefers-reduced-motion desliga TUDO no CSS) */}
+        <span aria-hidden="true" data-kart-ambiente="1" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <span className="kart-ambiente-linhas absolute inset-0" />
+          <span className="kart-ambiente-aurora kart-ambiente-aurora-a absolute -top-40 -left-40" />
+          <span className="kart-ambiente-aurora kart-ambiente-aurora-b absolute -bottom-48 -right-32" />
+        </span>
+        <div className="relative min-h-full flex flex-col items-center justify-center px-4 py-8">
           <button onClick={sair} className="self-start flex items-center gap-2 text-slate-300 hover:text-white mb-3" data-testid="kart-menu-voltar">
             <X className="w-5 h-5" /> {t("kart.sair")}
           </button>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-center bg-gradient-to-r from-orange-300 via-amber-100 to-red-300 bg-clip-text text-transparent drop-shadow">
-            {t("kart.titulo")}
-          </h1>
-          <p className="mt-3 max-w-2xl text-center text-slate-300 text-sm sm:text-base">{t("kart.menu.sub")}</p>
-          <p className="mt-1 text-center text-[11px] text-slate-400" data-testid="kart-menu-nota">{t("kart.menu.nota")}</p>
-          <p className="mt-1 text-center text-[11px] text-emerald-300/90" data-testid="kart-menu-ia">{t("kart.menu.ia")}</p>
+          {/* v96 DESKTOP: cabeçalho em LINHA ≥lg — título à esquerda, progressão à direita
+              (a dobra a 1600×900 mostra o cabeçalho + cena + pistas; no telemóvel é a
+              coluna centrada de sempre — ZERO mudança visual) */}
+          <div className="w-full max-w-6xl lg:flex lg:items-center lg:justify-between lg:gap-10">
+            <div className="flex flex-col items-center lg:items-start lg:max-w-xl">
+              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-center lg:text-left bg-gradient-to-r from-orange-300 via-amber-100 to-red-300 bg-clip-text text-transparent drop-shadow">
+                {t("kart.titulo")}
+              </h1>
+              <p className="mt-3 max-w-2xl text-center lg:text-left text-slate-300 text-sm sm:text-base">{t("kart.menu.sub")}</p>
+              <p className="mt-1 text-center lg:text-left text-[11px] text-slate-400" data-testid="kart-menu-nota">{t("kart.menu.nota")}</p>
+              <p className="mt-1 text-center lg:text-left text-[11px] text-emerald-300/90" data-testid="kart-menu-ia">{t("kart.menu.ia")}</p>
 
-          {/* v67 SOM + v69 GFX: botões honestos — o estado vive no aparelho */}
-          <div className="mt-2 flex justify-center gap-2">
+              {/* v67 SOM + v69 GFX: botões honestos — o estado vive no aparelho */}
+              <div className="mt-2 flex justify-center lg:justify-start gap-2">
             <button onClick={alternarSom} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/10" data-testid="kart-som">
               {mudo ? <VolumeX className="w-4 h-4 text-slate-400" /> : <Volume2 className="w-4 h-4 text-emerald-300" />}
               {t(mudo ? "som.ligar" : "som.desligar")}
@@ -575,9 +629,12 @@ export default function BateuKart({ onScore, onExit }: Props) {
               </button>
             )}
           </div>
+            </div>{/* v96: fecha a coluna do TÍTULO */}
 
-          {/* progressão */}
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-200 rounded-2xl border border-white/10 bg-white/5 px-5 py-3" data-testid="kart-save-info">
+            {/* v96: coluna da PROGRESSÃO (no ≥lg vive à direita do título) */}
+            <div className="w-full max-w-xl mt-4 lg:mt-0 lg:w-[420px] lg:shrink-0 flex flex-col gap-2">
+            {/* progressão */}
+            <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-200 rounded-2xl border border-white/10 bg-white/5 px-5 py-3" data-testid="kart-save-info">
             <span className="inline-flex items-center gap-1"><ChevronUp className="w-3.5 h-3.5 text-amber-300" /> {t("kart.nivel")} <b className="text-amber-200">{nivel}</b></span>
             <span className="inline-flex items-center gap-1"><Coins className="w-3.5 h-3.5 text-yellow-300" /> <b className="text-yellow-200">{save.moedas}</b> {t("kart.moedas")}</span>
             <span className="inline-flex items-center gap-1"><Trophy className="w-3.5 h-3.5 text-rose-300" /> {save.vitorias} {t("kart.vitorias")}</span>
@@ -588,7 +645,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
           </div>
 
           {/* v94: XP REAL até ao próximo nível (dados do save — nada inventado) */}
-          <div className="mt-2 w-full max-w-xl" data-testid="kart-xp-barra">
+          <div className="w-full" data-testid="kart-xp-barra">
             <div className="h-2 rounded-full bg-slate-800 overflow-hidden border border-white/10">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 transition-all"
@@ -601,12 +658,15 @@ export default function BateuKart({ onScore, onExit }: Props) {
                 : t("kart.xp.falta", { n: String(xpDoNivel(nivel) - (save.xp - xpTotalAteNivel(nivel))), y: String(nivel + 1) })}
             </p>
           </div>
+            </div>
+          </div>
 
           {/* v95: CENA DA CORRIDA — a pista selecionada com o TEU kart em cima (dados REAIS da seleção:
-              nome do registo PISTAS, voltas escolhidas, dificuldade da forma de jogar) */}
-          <div className="mt-5 w-full max-w-4xl rounded-3xl border border-white/10 overflow-hidden relative" data-testid="kart-cena">
-            <span className="block"><ArtePista pistaId={pistaSel} className="block w-full h-28" /></span>
-            <span className="absolute bottom-2 right-4 w-28 h-14 drop-shadow-lg" data-testid="kart-cena-kart">
+              nome do registo PISTAS, voltas escolhidas, dificuldade da forma de jogar) · v96: no ≥lg
+              a cena fica MAIOR (h-40, kart maior) — o trailer da corrida no ecrã grande */}
+          <div className="mt-5 w-full max-w-4xl lg:max-w-6xl rounded-3xl border border-white/10 overflow-hidden relative" data-testid="kart-cena">
+            <span className="block"><ArtePista pistaId={pistaSel} className="block w-full h-28 lg:h-40" /></span>
+            <span className="absolute bottom-2 right-4 w-28 h-14 lg:w-44 lg:h-[5.5rem] drop-shadow-lg" data-testid="kart-cena-kart">
               <ArteKart kartId={kartSel} className="w-full h-full" />
             </span>
             <span className="absolute top-2 left-3 flex flex-wrap gap-1.5 items-center">
@@ -944,6 +1004,11 @@ export default function BateuKart({ onScore, onExit }: Props) {
     <div className="fixed inset-0 z-[80] bg-slate-950 select-none" data-testid="kart-jogo">
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full touch-none" data-testid="kart-canvas" />
 
+      {/* ── v96: FLASH DE CHEGADA — transição REAL corrida→fim (decorativo, sem texto) ── */}
+      {flashChegada && (
+        <div className="absolute inset-0 z-40 pointer-events-none kart-chegada-flash" data-testid="kart-flash-chegada" data-ativa="1" aria-hidden="true" />
+      )}
+
       {/* v66: badge ONLINE (abaixo do botão de pausa para não colidir) */}
       {modoRede && humanosNaCorrida > 0 && (
         <div className="absolute top-14 left-1/2 -translate-x-1/2 rounded-xl bg-sky-600/90 border border-sky-300/50 px-3 py-1 text-[11px] font-black text-white" data-testid="kart-online-badge">
@@ -1065,6 +1130,15 @@ export default function BateuKart({ onScore, onExit }: Props) {
         <div className="absolute inset-0 grid place-items-center pointer-events-none">
           <div key={contagemTxt} className="kart-contagem-anim text-8xl font-black text-white drop-shadow-lg" data-testid="kart-contagem" data-contagem={contagemTxt}>
             {contagemTxt === 0 ? <span className="text-emerald-300">{t("kart.ja")}</span> : contagemTxt}
+          </div>
+        </div>
+      )}
+
+      {/* ── v96: BANNER «ÚLTIMA VOLTA» — gatilho REAL (aviso voltaNova === total de voltas) ── */}
+      {bannerUltima && (
+        <div className="absolute top-[16%] left-1/2 -translate-x-1/2 z-30 pointer-events-none" data-testid="kart-ultima-volta" data-ativa="1">
+          <div className="kart-ultima-anim rounded-2xl border-2 border-orange-300/90 bg-gradient-to-r from-orange-600/95 via-red-600/95 to-orange-600/95 px-6 lg:px-10 py-2.5 lg:py-4 shadow-2xl">
+            <span className="text-3xl lg:text-5xl font-black tracking-wide text-white drop-shadow-lg whitespace-nowrap">{t("kart.ultima")}</span>
           </div>
         </div>
       )}

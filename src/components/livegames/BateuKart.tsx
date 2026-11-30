@@ -29,8 +29,10 @@ import { adaptadorSomKart, somGlobal, type MotorSom } from "@/game/som.ts";
 import {
   IDS_KARTS, IDS_MELHORIAS, PISTAS, KARTS, custoMelhoria, kartDesbloqueado,
   nivelDeXp, pistaPorId, recompensaCorrida, statsDe, validarSaveKart,
+  xpDoNivel, xpTotalAteNivel, NIVEL_TETO,
   type KartId, type MelhoriaId, type SaveKart, type DificuldadeKart,
 } from "@/game/kart/core.ts";
+import { ArtePista, ArteKart } from "./KartArte.tsx";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 interface Props {
@@ -506,6 +508,21 @@ export default function BateuKart({ onScore, onExit }: Props) {
             )}
           </div>
 
+          {/* v94: XP REAL até ao próximo nível (dados do save — nada inventado) */}
+          <div className="mt-2 w-full max-w-xl" data-testid="kart-xp-barra">
+            <div className="h-2 rounded-full bg-slate-800 overflow-hidden border border-white/10">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 transition-all"
+                style={{ width: `${nivel >= NIVEL_TETO ? 100 : Math.min(100, Math.max(3, Math.round(((save.xp - xpTotalAteNivel(nivel)) / xpDoNivel(nivel)) * 100)))}%` }}
+              />
+            </div>
+            <p className="mt-1 text-[10px] text-center text-slate-400">
+              {nivel >= NIVEL_TETO
+                ? t("kart.xp.max")
+                : t("kart.xp.falta", { n: String(xpDoNivel(nivel) - (save.xp - xpTotalAteNivel(nivel))), y: String(nivel + 1) })}
+            </p>
+          </div>
+
           {/* v74 DESKTOP: menu em DUAS colunas ≥lg — à esquerda pistas+garagem+arrancar,
               à direita online+desafios; no telemóvel é a coluna única de sempre */}
           <div className="mt-7 w-full max-w-6xl lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
@@ -525,6 +542,10 @@ export default function BateuKart({ onScore, onExit }: Props) {
                   className={`text-left rounded-2xl border-2 p-4 transition-all ${sel ? "border-orange-400 bg-orange-400/10 scale-[1.02]" : "border-white/10 bg-white/5"} ${bloqueada ? "opacity-45 cursor-not-allowed" : "hover:border-white/30"}`}
                   data-testid={`kart-pista-${p.id}`}
                 >
+                  {/* v94: ARTE REAL da pista (cores do registo PISTAS — a mesma fonte do motor) */}
+                  <span className="block mb-2.5 rounded-xl overflow-hidden border border-white/10">
+                    <ArtePista pistaId={p.id} className="block w-full h-14" />
+                  </span>
                   <div className="flex items-center justify-between">
                     <div className="font-black text-white">{p.nome}</div>
                     {bloqueada ? <Lock className="w-4 h-4 text-slate-400" /> : sel ? <Check className="w-4 h-4 text-orange-300" /> : null}
@@ -732,6 +753,16 @@ export default function BateuKart({ onScore, onExit }: Props) {
                   <h2 className="text-xl font-black text-amber-200 flex items-center gap-2"><Wrench className="w-5 h-5" /> {t("kart.garagem.titulo")}</h2>
                   <button onClick={() => setGaragemAberta(false)} data-testid="kart-garagem-fechar" className="p-2 rounded-lg hover:bg-white/10"><X className="w-5 h-5 text-slate-300" /></button>
                 </div>
+                {/* v94: prévia GRANDE do kart selecionado (cor + silhueta reais) */}
+                <div className="mt-3 flex items-center gap-4 rounded-2xl border border-amber-400/30 bg-gradient-to-r from-amber-500/10 to-transparent px-4 py-3" data-testid="kart-garagem-previa">
+                  <span className="w-32 h-20 rounded-xl grid place-items-center shrink-0 overflow-hidden border border-white/10" style={{ background: "linear-gradient(180deg, #27303f 0%, #171c26 100%)" }}>
+                    <ArteKart kartId={kartSel} className="w-full h-full" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-black text-white text-sm">{KARTS[kartSel].nome}</div>
+                    <div className="text-[11px] text-slate-300">{KARTS[kartSel].descricao}</div>
+                  </div>
+                </div>
                 <div className="mt-1 text-xs text-yellow-200 flex items-center gap-1"><Coins className="w-3.5 h-3.5" /> {save.moedas} {t("kart.moedas")}</div>
 
                 {/* karts */}
@@ -750,7 +781,10 @@ export default function BateuKart({ onScore, onExit }: Props) {
                         data-testid={`kart-kart-${id}`}
                       >
                         <div className="flex items-center gap-2">
-                          <span className="w-8 h-8 rounded-lg grid place-items-center shrink-0" style={{ background: k.cor }}><CarFront className="w-4 h-4 text-white" /></span>
+                          {/* v94: ARTE REAL do kart (cor + silhueta do registo KARTS) em vez do quadrado de cor */}
+                          <span className="w-14 h-10 rounded-lg grid place-items-center shrink-0 overflow-hidden" style={{ background: "linear-gradient(180deg, #27303f 0%, #171c26 100%)" }}>
+                            <ArteKart kartId={id} className="w-full h-full" />
+                          </span>
                           <div className="flex-1 min-w-0">
                             <div className="font-bold text-white text-sm flex items-center gap-1.5">
                               {k.nome}
@@ -856,17 +890,62 @@ export default function BateuKart({ onScore, onExit }: Props) {
         <canvas ref={miniRef} width={140} height={140} className="block" data-testid="kart-minimapa" />
       </div>
 
-      {/* ── velocímetro ── */}
-      {hud && (
-        <div className="absolute bottom-3 right-3 rounded-2xl bg-slate-900/80 border border-white/15 px-4 py-2 text-right" data-testid="kart-vel">
-          <div className="text-2xl font-black text-white leading-none">{Math.round(hud.vel * 4)}</div>
-          <div className="text-[10px] text-slate-400">km/h</div>
-          {(hud.boost || hud.escudo) && (
-            <div className="mt-1 flex gap-1 justify-end">
-              {hud.boost && <span className="text-[10px] px-1.5 py-0.5 rounded bg-orange-500 text-black font-black">TURBO</span>}
-              {hud.escudo && <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500 text-black font-black">🛡️</span>}
+      {/* ── velocímetro (v94: ARCO SVG com agulha — mantém o número km/h real) ── */}
+      {hud && (() => {
+        const frac = Math.min(1, Math.max(0, hud.velMax > 0 ? hud.vel / hud.velMax : 0));
+        const polar = (r: number, deg: number): [number, number] => {
+          const rad = (deg * Math.PI) / 180;
+          return [60 + r * Math.cos(rad), 62 - r * Math.sin(rad)];
+        };
+        const A0 = 200, VARREDURA = 220;
+        const arco = (f: number): string => {
+          const fSeg = Math.min(1, Math.max(0.0001, f));
+          const [x0, y0] = polar(44, A0);
+          const [x1, y1] = polar(44, A0 - VARREDURA * fSeg);
+          return `M ${x0.toFixed(1)} ${y0.toFixed(1)} A 44 44 0 ${VARREDURA * fSeg > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+        };
+        const corZona = frac < 0.55 ? "#34d399" : frac < 0.85 ? "#fbbf24" : "#f87171";
+        const [ax, ay] = polar(34, A0 - VARREDURA * frac);
+        return (
+          <div className="absolute bottom-3 right-3 rounded-2xl bg-slate-900/80 border border-white/15 px-3 py-2" data-testid="kart-vel">
+            <svg viewBox="0 0 120 78" width="132" height="86" data-testid="kart-vel-arco" aria-hidden="true">
+              <path d={arco(1)} fill="none" stroke="#334155" strokeWidth="9" strokeLinecap="round" />
+              {/* zonas de referência (arcos de fundo) */}
+              <path d={arco(0.55)} fill="none" stroke="#34d399" strokeWidth="2.5" opacity={0.35} />
+              <path d={arco(0.85)} fill="none" stroke="#fbbf24" strokeWidth="2.5" opacity={0.3} strokeDasharray="4 3" transform="rotate(0)" />
+              <path d={arco(frac)} fill="none" stroke={corZona} strokeWidth="9" strokeLinecap="round" />
+              {/* agulha */}
+              <line x1="60" y1="62" x2={ax.toFixed(1)} y2={ay.toFixed(1)} stroke="#f8fafc" strokeWidth="2.6" strokeLinecap="round" />
+              <circle cx="60" cy="62" r="4" fill="#f8fafc" />
+              <text x="60" y="74" textAnchor="middle" className="fill-slate-300" style={{ fontSize: 9, fontWeight: 700 }}>km/h</text>
+            </svg>
+            <div className="text-2xl font-black text-white leading-none text-center" style={{ marginTop: -14 }}>
+              <span data-testid="kart-vel-num">{Math.round(hud.vel * 4)}</span>
             </div>
-          )}
+            {(hud.boost || hud.escudo) && (
+              <div className="mt-1 flex gap-1 justify-center">
+                {hud.boost && <span className="text-[10px] px-1.5 py-0.5 rounded bg-orange-500 text-black font-black">TURBO</span>}
+                {hud.escudo && <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500 text-black font-black">🛡️</span>}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* ── v94: medidor de deriva (mini-turbo) — dados REAIS do HUD (derrapando/derivaFase) ── */}
+      {hud && (hud.derrapando || hud.derivaFase > 0) && (
+        <div
+          className="absolute bottom-3 right-44 w-28 rounded-xl bg-slate-900/80 border border-white/15 px-2.5 py-1.5"
+          data-testid="kart-deriva"
+          data-fase={hud.derivaFase}
+        >
+          <div className="text-[9px] font-black uppercase tracking-wide text-slate-300">{t("kart.hud.deriva")}</div>
+          <div className="mt-0.5 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all ${hud.derivaFase === 2 ? "bg-gradient-to-r from-amber-400 to-orange-500" : "bg-gradient-to-r from-sky-400 to-cyan-400"}`}
+              style={{ width: hud.derivaFase === 2 ? "100%" : "55%" }}
+            />
+          </div>
         </div>
       )}
 
@@ -883,10 +962,10 @@ export default function BateuKart({ onScore, onExit }: Props) {
         </div>
       )}
 
-      {/* ── contagem / JÁ! ── */}
+      {/* ── contagem / JÁ! (v94: pop cinematográfico por dígito) ── */}
       {contagemTxt !== null && (
         <div className="absolute inset-0 grid place-items-center pointer-events-none">
-          <div className="text-8xl font-black text-white drop-shadow-lg" data-testid="kart-contagem">
+          <div key={contagemTxt} className="kart-contagem-anim text-8xl font-black text-white drop-shadow-lg" data-testid="kart-contagem" data-contagem={contagemTxt}>
             {contagemTxt === 0 ? <span className="text-emerald-300">{t("kart.ja")}</span> : contagemTxt}
           </div>
         </div>
@@ -973,6 +1052,30 @@ export default function BateuKart({ onScore, onExit }: Props) {
             {hud.batalha && (
               <div className="mt-1 text-center text-xs text-fuchsia-200" data-testid="batalha-resumo">
                 {t("batalha.resultado.resumo", { b: String(hud.batalha.baloes), g: String(hud.batalha.golpes) })}
+              </div>
+            )}
+            {/* v94: PÓDIO top-3 com as posições REAIS da corrida (só corridas — a batalha tem a sua classificação) */}
+            {!hud.batalha && hud.resultados.length >= 3 && (
+              <div className="mt-4 flex items-end justify-center gap-2" data-testid="kart-podio">
+                {[1, 0, 2].map((idx) => {
+                  const r = hud.resultados[idx];
+                  if (!r) return null;
+                  // estilo pela POSIÇÃO (idx 0 = campeão): ouro > prata > bronze
+                  const cfg = [
+                    { alt: "h-16", cor: "from-amber-300 to-amber-500", rot: "text-amber-800" },
+                    { alt: "h-11", cor: "from-slate-300 to-slate-500", rot: "text-slate-700" },
+                    { alt: "h-8", cor: "from-orange-400 to-orange-700", rot: "text-orange-950" },
+                  ][idx];
+                  const nomeCurto = r.id === motorIdRef.current ? r.nome : r.nome.length > 12 ? `${r.nome.slice(0, 11)}…` : r.nome;
+                  return (
+                    <div key={r.id} className="flex flex-col items-center w-28 min-w-0">
+                      <div className="text-[11px] font-black text-white truncate max-w-full">{nomeCurto}</div>
+                      <div className={`mt-1 w-full ${cfg.alt} rounded-t-xl bg-gradient-to-b ${cfg.cor} grid place-items-center shadow-lg`}>
+                        <span className={`text-lg font-black ${cfg.rot}`}>{r.posicao}º</span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
             <div className="mt-3 flex justify-center gap-4 text-sm">

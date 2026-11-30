@@ -106,16 +106,22 @@ export default function JogosLayout() {
                 <Gamepad2 className="w-4 h-4 text-[#2ea043] relative z-10" />
               </div>
               <div className="hidden sm:flex flex-col relative">
-                <GlowOrb
-                  className="absolute -top-8 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
-                  color="#2ea043"
-                  secondaryColor="#58a6ff"
-                  size={80}
-                  intensity={0.5}
-                  speed={6}
-                  orbitRadius={0}
-                  enableTrail={false}
-                />
+                {/* v94: o GlowOrb renderiza-se com «relative» próprio (vence o «absolute»
+                    passado no className) e OCUAVA 80px de fluxo — a coluna media 114px numa
+                    nav de 56px e o «JOGOS ONLINE» saía pela borda inferior (y51..71).
+                    Wrapper ABSOLUTO à volta do orb = fora do fluxo, lockup inteiro dentro da nav. */}
+                <span className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-visible" aria-hidden="true">
+                  <GlowOrb
+                    className="absolute -top-8 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                    color="#2ea043"
+                    secondaryColor="#58a6ff"
+                    size={80}
+                    intensity={0.5}
+                    speed={6}
+                    orbitRadius={0}
+                    enableTrail={false}
+                  />
+                </span>
                 <span
                   className="text-sm font-black tracking-wide jogos-glow-green"
                   style={{ fontFamily: 'var(--font-display)' }}

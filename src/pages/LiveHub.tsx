@@ -579,7 +579,7 @@ const LiveHub = () => {
         {/* v74 DESKTOP: brilhos ambiente + painel de destaque à direita — o hero
             era max-w-2xl e metade do ecrã desktop ficava MORTA */}
         <div className="desktop-ambient hidden lg:block" aria-hidden="true" />
-        <div className="relative container mx-auto px-4 py-6 md:py-10 lg:py-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)] lg:gap-10 lg:items-center">
+        <div className="relative container mx-auto px-4 py-6 md:py-10 lg:py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)] lg:gap-10 lg:items-start lg:pt-10">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold mb-3">
               <Gamepad2 className="h-3.5 w-3.5" />
@@ -642,6 +642,19 @@ const LiveHub = () => {
                   <Plus className="h-3.5 w-3.5" /> Criar Sorteio Vinculado
                 </Link>
               </ButtonRipple>
+            </div>
+
+            {/* v94: factos REAIS do catálogo no desktop — a coluna esquerda deixa de
+                ter espaço morto acima da dobra (números da própria plataforma, nada
+                inventado: GAMES.length do catálogo e teto pontosMaxDe do kart) */}
+            <div className="hidden lg:flex flex-wrap items-center gap-2 mt-4" data-testid="livehub-hero-factos">
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/60 px-3 py-1.5 text-[11px] font-bold text-muted-foreground">
+                <Gamepad2 className="h-3 w-3 text-primary" />
+                {t("livehub.hero.factos.jogos", { n: String(GAMES.length) })}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/60 px-3 py-1.5 text-[11px] font-bold text-muted-foreground">
+                🏁 {t("livehub.hero.factos.kart", { n: String(pontosMaxDe("kart")) })}
+              </span>
             </div>
 
             {activeMeta && (

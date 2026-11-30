@@ -16,6 +16,12 @@
 // dados REAIS) · ROLETA DO ITEM (anúncio cosmético, item REAL por baixo) ·
 // resultados com CONFETE no pódio + payout CONTADO + selo de recorde ·
 // HUD ≥lg maior (minimapa 176 · velocímetro · pílulas).
+// v96 «KART EM GRANDE»: BANNER «ÚLTIMA VOLTA» + FLASH DE CHEGADA (gatilhos
+// REAIS do core) · menu desktop em LINHA + AMBIENTE (linhas de velocidade).
+// v97 «GARAGEM DE VITRINE»: BARRAS DE STATS REAIS na prévia (statsDe — a
+// mesma fonte do motor; fração do teto declarado TETO_STATS) · garagem ≥lg
+// em DUAS colunas · km/h REAL nos cartões de kart · recorde REAL por pista
+// nos cartões · i18n do bloco garagem/stats fechado para as 6 línguas.
 // ============================================================
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -34,7 +40,7 @@ import {
   IDS_KARTS, IDS_MELHORIAS, PISTAS, KARTS, custoMelhoria, kartDesbloqueado,
   nivelDeXp, pistaPorId, recompensaCorrida, statsDe, validarSaveKart,
   xpDoNivel, xpTotalAteNivel, NIVEL_TETO,
-  type KartId, type MelhoriaId, type SaveKart, type DificuldadeKart,
+  type KartId, type MelhoriaId, type SaveKart, type DificuldadeKart, type StatsKart,
 } from "@/game/kart/core.ts";
 import { ArtePista, ArteKart } from "./KartArte.tsx";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -110,6 +116,51 @@ function ContagemPayout({ valor, testeId, prefixo = "" }: { valor: number; teste
     return () => cancelAnimationFrame(raf);
   }, [valor]);
   return <span data-testid={testeId} data-fim={n === valor ? "1" : "0"}>{prefixo}{n}</span>;
+}
+
+// ── v97 «GARAGEM DE VITRINE»: BARRAS DE STATS — os números vêm SEMPRE de
+//    statsDe() (a MESMA função isomórfica que o motor usa na pista — nada
+//    inventado); a LARGURA da barra é a fração do TETO ALCANÇÁVEL de cada
+//    stat (o kart mais forte da casa com a melhoria a 5 — declarado abaixo,
+//    aritmética do core: velMax = k.velMax + motor·1,3 · acel = k.acel +
+//    pneus·0,35 · turboMult = 1,32 + turbo·0,03 · stunReducao clamp 0..0,6 ·
+//    poderArma = k.armas + armas·0,15). O rótulo é o valor REAL, a barra é
+//    honesta: fracao = valor / teto. Reduced-motion não releva aqui — barras
+//    são estáticas (sem keyframes), a largura transita por transition-all.
+const TETO_STATS = {
+  vel: 41.5 + 5 * 1.3,      // Tanque + motor 5 → 48,0 u/s (mostrado ×4 km/h, como no HUD)
+  acel: 16.5 + 5 * 0.35,    // Foguetinho + pneus 5 → 18,25
+  turbo: 1.32 + 5 * 0.03,   // 1,47
+  blind: 0.6,               // clamp do core
+  armas: 0.5 + 5 * 0.15,    // Tanque + armas 5 → 1,25
+} as const;
+
+function BarrasStats({ stats, t }: { stats: StatsKart; t: (k: string) => string }) {
+  const barras = [
+    { id: "vel", valor: stats.velMax, teto: TETO_STATS.vel, rotulo: t("kart.stats.vel"), texto: `${Math.round(stats.velMax * 4)} km/h`, grad: "from-sky-400 to-cyan-300" },
+    { id: "acel", valor: stats.acel, teto: TETO_STATS.acel, rotulo: t("kart.stats.acel"), texto: stats.acel.toFixed(1), grad: "from-emerald-400 to-lime-300" },
+    { id: "turbo", valor: stats.turboMult, teto: TETO_STATS.turbo, rotulo: t("kart.stats.turbo"), texto: `×${stats.turboMult.toFixed(2)}`, grad: "from-orange-400 to-amber-300" },
+    { id: "blind", valor: stats.stunReducao, teto: TETO_STATS.blind, rotulo: t("kart.stats.blind"), texto: `−${Math.round(stats.stunReducao * 100)}%`, grad: "from-violet-400 to-purple-300" },
+    { id: "armas", valor: stats.poderArma, teto: TETO_STATS.armas, rotulo: t("kart.stats.armas"), texto: `+${Math.round(stats.poderArma * 100)}%`, grad: "from-rose-400 to-red-300" },
+  ];
+  return (
+    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-x-6 gap-y-2" data-testid="kart-garagem-stats">
+      {barras.map((b) => {
+        const frac = Math.min(1, Math.max(0, b.valor / b.teto));
+        return (
+          <div key={b.id} data-testid={`kart-stat-${b.id}`} data-frac={frac.toFixed(3)}>
+            <div className="flex items-baseline justify-between gap-2 text-[11px]">
+              <span className="font-bold text-slate-300">{b.rotulo}</span>
+              <span className="font-black text-white tabular-nums">{b.texto}</span>
+            </div>
+            <div className="mt-0.5 h-1.5 rounded-full bg-slate-800 overflow-hidden border border-white/5">
+              <div className={`h-full rounded-full bg-gradient-to-r ${b.grad} transition-all duration-300`} style={{ width: `${Math.max(2, Math.round(frac * 100))}%` }} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 // ── v86 FORMA DE JOGAR: preferências persistidas no aparelho ──
@@ -696,17 +747,25 @@ export default function BateuKart({ onScore, onExit }: Props) {
                   className={`text-left rounded-2xl border-2 p-4 transition-all ${sel ? "border-orange-400 bg-orange-400/10 scale-[1.02]" : "border-white/10 bg-white/5"} ${bloqueada ? "opacity-45 cursor-not-allowed" : "hover:border-white/30"}`}
                   data-testid={`kart-pista-${p.id}`}
                 >
-                  {/* v94: ARTE REAL da pista (cores do registo PISTAS — a mesma fonte do motor) */}
+                  {/* v94/v97: ARTE REAL da pista (cores do registo PISTAS — a mesma fonte do motor) · v97: arte MAIOR ≥lg */}
                   <span className="block mb-2.5 rounded-xl overflow-hidden border border-white/10">
-                    <ArtePista pistaId={p.id} className="block w-full h-14" />
+                    <ArtePista pistaId={p.id} className="block w-full h-14 lg:h-24" />
                   </span>
                   <div className="flex items-center justify-between">
                     <div className="font-black text-white">{p.nome}</div>
                     {bloqueada ? <Lock className="w-4 h-4 text-slate-400" /> : sel ? <Check className="w-4 h-4 text-orange-300" /> : null}
                   </div>
                   <div className="mt-1 text-[11px] text-slate-300">{t(`kart.pista.desc.${p.id}`)}</div>
-                  <div className="mt-2 text-[10px] text-slate-400">
-                    {bloqueada ? t("kart.pista.bloqueada", { n: String(p.nivelNecessario) }) : `${p.voltasSugeridas} ${t("kart.voltas.suger")}`}
+                  {/* v97: RECORDE REAL da pista (save.recordes — o mesmo registo que o HUD grava) no cartão */}
+                  <div className="mt-2 flex items-center justify-between gap-2 min-w-0">
+                    <span className="text-[10px] text-slate-400">
+                      {bloqueada ? t("kart.pista.bloqueada", { n: String(p.nivelNecessario) }) : `${p.voltasSugeridas} ${t("kart.voltas.suger")}`}
+                    </span>
+                    {save.recordes[p.id] !== undefined && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 border border-emerald-300/30 px-1.5 py-0.5 text-[10px] font-black text-emerald-300 shrink-0" data-testid={`kart-pista-recorde-${p.id}`}>
+                        <Timer className="w-3 h-3" /> {Math.floor(save.recordes[p.id] / 60)}:{String(Math.floor(save.recordes[p.id] % 60)).padStart(2, "0")}
+                      </span>
+                    )}
                   </div>
                 </button>
               );
@@ -907,21 +966,31 @@ export default function BateuKart({ onScore, onExit }: Props) {
                   <h2 className="text-xl font-black text-amber-200 flex items-center gap-2"><Wrench className="w-5 h-5" /> {t("kart.garagem.titulo")}</h2>
                   <button onClick={() => setGaragemAberta(false)} data-testid="kart-garagem-fechar" className="p-2 rounded-lg hover:bg-white/10"><X className="w-5 h-5 text-slate-300" /></button>
                 </div>
-                {/* v94: prévia GRANDE do kart selecionado (cor + silhueta reais) */}
-                <div className="mt-3 flex items-center gap-4 rounded-2xl border border-amber-400/30 bg-gradient-to-r from-amber-500/10 to-transparent px-4 py-3" data-testid="kart-garagem-previa">
-                  <span className="w-32 h-20 rounded-xl grid place-items-center shrink-0 overflow-hidden border border-white/10" style={{ background: "linear-gradient(180deg, #27303f 0%, #171c26 100%)" }}>
+                {/* v94/v97: prévia GRANDE do kart selecionado (cor + silhueta reais) + BARRAS DE STATS
+                    REAIS (statsDe — a mesma fonte do motor; teto honesto declarado em TETO_STATS) */}
+                <div className="mt-3 flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-2xl border border-amber-400/30 bg-gradient-to-r from-amber-500/10 to-transparent px-4 py-3" data-testid="kart-garagem-previa">
+                  <span className="w-full h-24 sm:w-32 sm:h-20 lg:w-56 lg:h-28 rounded-xl grid place-items-center shrink-0 overflow-hidden border border-white/10" style={{ background: "linear-gradient(180deg, #27303f 0%, #171c26 100%)" }} data-testid="kart-garagem-previa-arte">
                     <ArteKart kartId={kartSel} className="w-full h-full" />
                   </span>
-                  <div className="min-w-0">
-                    <div className="font-black text-white text-sm">{KARTS[kartSel].nome}</div>
+                  <div className="min-w-0 flex-1 w-full">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="font-black text-white text-sm">{KARTS[kartSel].nome}</div>
+                      <div className="text-[10px] font-black uppercase tracking-wide text-amber-300">{t("kart.garagem.stats")}</div>
+                    </div>
                     <div className="text-[11px] text-slate-300">{KARTS[kartSel].descricao}</div>
+                    <BarrasStats stats={stats} t={t} />
                   </div>
                 </div>
                 <div className="mt-1 text-xs text-yellow-200 flex items-center gap-1"><Coins className="w-3.5 h-3.5" /> {save.moedas} {t("kart.moedas")}</div>
 
+                {/* v97 DESKTOP: garagem em DUAS colunas ≥lg — carros à esquerda, melhorias à
+                    direita (tudo à vista sem rolagem desnecessária); no telemóvel mantém-se
+                    a pilha de sempre — ZERO mudança visual no ecrã pequeno */}
+                <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
+                <div>
                 {/* karts */}
                 <h3 className="mt-4 text-sm font-bold text-slate-200">{t("kart.garagem.karts")}</h3>
-                <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
                   {IDS_KARTS.map((id) => {
                     const k = KARTS[id];
                     const est = kartDesbloqueado(id, save.possuidos, nivel, save.moedas);
@@ -946,16 +1015,22 @@ export default function BateuKart({ onScore, onExit }: Props) {
                               {!meu && est.sim && <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500 text-black font-black">{t("kart.garagem.comprar")} {k.custoMoedas}</span>}
                               {!est.sim && <span className="text-[10px] inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 font-bold"><Lock className="w-3 h-3" /> {est.motivo === "nivel" ? t("kart.garagem.nivel", { n: String(k.nivelNecessario) }) : `${k.custoMoedas} 🪙`}</span>}
                             </div>
-                            <div className="text-[11px] text-slate-400 truncate">{k.descricao}</div>
+                            <div className="mt-0.5 flex items-center gap-1.5 min-w-0">
+                              {/* v97: velocidade REAL do registo KARTS (×4 = a mesma conta do HUD) */}
+                              <span className="text-[10px] font-black text-sky-300 shrink-0" data-testid={`kart-kart-vel-${id}`}>{Math.round(k.velMax * 4)} km/h</span>
+                              <span className="text-[11px] text-slate-400 truncate">{k.descricao}</span>
+                            </div>
                           </div>
                         </div>
                       </button>
                     );
                   })}
                 </div>
+                </div>{/* v97: fecha a coluna dos KARTS */}
 
+                <div>
                 {/* melhorias do kart selecionado */}
-                <h3 className="mt-5 text-sm font-bold text-slate-200">{t("kart.garagem.melhorias")} — {KARTS[kartSel].nome}</h3>
+                <h3 className="mt-5 lg:mt-4 text-sm font-bold text-slate-200">{t("kart.garagem.melhorias")} — {KARTS[kartSel].nome}</h3>
                 <div className="mt-2 space-y-2">
                   {IDS_MELHORIAS.map((mel) => {
                     const nv = save.melhorias[`${kartSel}.${mel}`] ?? 0;
@@ -989,6 +1064,8 @@ export default function BateuKart({ onScore, onExit }: Props) {
                     );
                   })}
                 </div>
+                </div>{/* v97: fecha a coluna das MELHORIAS */}
+                </div>{/* v97: fecha o grid de 2 colunas da garagem */}
               </div>
             </div>
           </div>

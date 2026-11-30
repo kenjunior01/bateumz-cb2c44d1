@@ -12,6 +12,10 @@
 // HONESTO: corrida contra 11 pilotos IA — corridas ONLINE são o
 // passo futuro declarado (nada finge multiplayer).
 // Móvel: botões grandes (◀ ▶ · acelerar · derrapar · item).
+// v95 «KART EM MOVIMENTO»: CENA DA CORRIDA no menu (pista+kart selecionados,
+// dados REAIS) · ROLETA DO ITEM (anúncio cosmético, item REAL por baixo) ·
+// resultados com CONFETE no pódio + payout CONTADO + selo de recorde ·
+// HUD ≥lg maior (minimapa 176 · velocímetro · pílulas).
 // ============================================================
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -80,6 +84,33 @@ function melhoriasDe(s: SaveKart, kart: KartId): Partial<Record<MelhoriaId, numb
 }
 
 const ORDEM = (p: number): string => `${p}º`;
+
+// ── v95: cores do confete (só apresentação — o gatilho é REAL: posição ≤3 do core) ──
+const CORES_CONFETE = ["#fcd34d", "#fb923c", "#38bdf8", "#34d399"];
+
+// ── v95: contagem do payout (0 → valor REAL do core; prefers-reduced-motion salta a animação) ──
+// O prefixo («+») vive DENTRO do span: um só flex item = innerText «+400»
+// contíguo — o contrato da suíte v65 (/\+\d+/) mantém-se byte-a-byte.
+function ContagemPayout({ valor, testeId, prefixo = "" }: { valor: number; testeId: string; prefixo?: string }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    try {
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setN(valor); return; }
+    } catch { /* sem matchMedia — mostra o valor real */ }
+    setN(0);
+    if (valor <= 0) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const passo = (t: number) => {
+      const f = Math.min(1, (t - t0) / 1100);
+      setN(Math.round(valor * (1 - Math.pow(1 - f, 3))));
+      if (f < 1) raf = requestAnimationFrame(passo);
+    };
+    raf = requestAnimationFrame(passo);
+    return () => cancelAnimationFrame(raf);
+  }, [valor]);
+  return <span data-testid={testeId} data-fim={n === valor ? "1" : "0"}>{prefixo}{n}</span>;
+}
 
 // ── v86 FORMA DE JOGAR: preferências persistidas no aparelho ──
 function lerDificuldade(): DificuldadeKart {
@@ -150,6 +181,32 @@ export default function BateuKart({ onScore, onExit }: Props) {
   const salvoRef = useRef(false);
   const pausaRef = useRef(false);
   pausaRef.current = pausa;
+  // ── v95 ROLETA DO ITEM: anúncio COSMÉTICO de item novo (o item REAL chega já pelo core —
+  //    o slot é utilizável durante a roleta; prefers-reduced-motion mostra o item de imediato) ──
+  const roletaTimerRef = useRef<number | null>(null);
+  const [roletaRodando, setRoletaRodando] = useState(false);
+  const [roletaIcon, setRoletaIcon] = useState("");
+  const pararRoleta = useCallback(() => {
+    if (roletaTimerRef.current !== null) { window.clearInterval(roletaTimerRef.current); roletaTimerRef.current = null; }
+    setRoletaRodando(false);
+  }, []);
+  const iniciarRoleta = useCallback(() => {
+    try {
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    } catch { /* sem matchMedia — o item real chega já */ }
+    if (roletaTimerRef.current !== null) window.clearInterval(roletaTimerRef.current);
+    const chaves = Object.keys(ICONES_ITEM);
+    let passo = 0;
+    setRoletaRodando(true);
+    setRoletaIcon(ICONES_ITEM[chaves[0]] ?? "?");
+    roletaTimerRef.current = window.setInterval(() => {
+      passo++;
+      if (passo >= 9) { pararRoleta(); return; } // ~0,8 s e assenta no item REAL (hud.item)
+      setRoletaIcon(ICONES_ITEM[chaves[passo % chaves.length]] ?? "?");
+    }, 90);
+  }, [pararRoleta]);
+  // ── v95 DESKTOP: minimapa MAIOR no ecrã grande (o desenho usa mini.width — escala sozinho) ──
+  const [miniLado, setMiniLado] = useState(140);
 
   const pushToast = useCallback((texto: string, tipo: Toast["tipo"]) => {
     const id = toastSeq.current++;
@@ -163,6 +220,28 @@ export default function BateuKart({ onScore, onExit }: Props) {
   useEffect(() => {
     motorRef.current?.pausar(pausa);
   }, [pausa]);
+
+  // ── v95: minimapa responde a lg em VIVO (176 no ecrã grande, 140 no telemóvel) ──
+  useEffect(() => {
+    try {
+      const mq = window.matchMedia("(min-width: 1024px)");
+      const aplicar = () => setMiniLado(mq.matches ? 176 : 140);
+      aplicar();
+      mq.addEventListener?.("change", aplicar);
+      return () => mq.removeEventListener?.("change", aplicar);
+    } catch { return undefined; }
+  }, []);
+
+  // ── v95: a roleta morre com o componente — ZERO timers órfãos ──
+  useEffect(() => () => { if (roletaTimerRef.current !== null) window.clearInterval(roletaTimerRef.current); }, []);
+
+  // ── v95: o item foi USADO a meio da roleta (hud.item → null) — o slot mostra o vazio REAL ──
+  useEffect(() => {
+    if (hud !== null && !hud.item && roletaRodando) {
+      if (roletaTimerRef.current !== null) { window.clearInterval(roletaTimerRef.current); roletaTimerRef.current = null; }
+      setRoletaRodando(false);
+    }
+  }, [hud, roletaRodando]);
 
   // ── v67 SOM: despertar no 1.º gesto (política de autoplay) + gancho honesto p/ testes ──
   useEffect(() => {
@@ -283,7 +362,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
         setHud(e);
       },
       aoAviso: (a: AvisosKart) => {
-        if (a.itemNovo) pushToast(`${ICONES_ITEM[a.itemNovo] ?? ""} ${t(`kart.item.${a.itemNovo}`)}`, "item");
+        if (a.itemNovo) { pushToast(`${ICONES_ITEM[a.itemNovo] ?? ""} ${t(`kart.item.${a.itemNovo}`)}`, "item"); iniciarRoleta(); } // v95: anúncio com roleta
         if (a.golpeRecebido) pushToast(t("kart.golpeRecebido", { item: a.golpeRecebido === "raio" ? "⚡" : t(`kart.item.${a.golpeRecebido}`) }), "golpe");
         if (a.voltaNova && modoJogoRef.current !== "batalha") pushToast(t("kart.voltaNova", { n: String(a.voltaNova) }), "info");
         if (a.derivaTurbo) {
@@ -521,6 +600,21 @@ export default function BateuKart({ onScore, onExit }: Props) {
                 ? t("kart.xp.max")
                 : t("kart.xp.falta", { n: String(xpDoNivel(nivel) - (save.xp - xpTotalAteNivel(nivel))), y: String(nivel + 1) })}
             </p>
+          </div>
+
+          {/* v95: CENA DA CORRIDA — a pista selecionada com o TEU kart em cima (dados REAIS da seleção:
+              nome do registo PISTAS, voltas escolhidas, dificuldade da forma de jogar) */}
+          <div className="mt-5 w-full max-w-4xl rounded-3xl border border-white/10 overflow-hidden relative" data-testid="kart-cena">
+            <span className="block"><ArtePista pistaId={pistaSel} className="block w-full h-28" /></span>
+            <span className="absolute bottom-2 right-4 w-28 h-14 drop-shadow-lg" data-testid="kart-cena-kart">
+              <ArteKart kartId={kartSel} className="w-full h-full" />
+            </span>
+            <span className="absolute top-2 left-3 flex flex-wrap gap-1.5 items-center">
+              <span className="rounded-lg bg-slate-950/75 border border-white/15 px-2 py-0.5 text-[11px] font-black text-white" data-testid="kart-cena-pista">{PISTAS.find((p) => p.id === pistaSel)?.nome ?? pistaSel}</span>
+              <span className="rounded-lg bg-slate-950/75 border border-white/15 px-2 py-0.5 text-[11px] font-bold text-orange-200">{voltasSel} {t("kart.voltas")}</span>
+              <span className="rounded-lg bg-slate-950/75 border border-white/15 px-2 py-0.5 text-[11px] font-bold text-emerald-200">{t(`kart.dif.${dificuldade}`)}</span>
+            </span>
+            <span className="absolute top-2 right-3 rounded-lg bg-slate-950/75 border border-white/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-amber-300" data-testid="kart-cena-titulo">{t("kart.cena.titulo")}</span>
           </div>
 
           {/* v74 DESKTOP: menu em DUAS colunas ≥lg — à esquerda pistas+garagem+arrancar,
@@ -861,10 +955,10 @@ export default function BateuKart({ onScore, onExit }: Props) {
       {hud && (
         <div className="absolute top-2 left-2 flex flex-col gap-1.5" data-testid="kart-hud">
           <div className="rounded-2xl bg-slate-900/80 border border-white/15 px-4 py-2 text-white flex items-baseline gap-2">
-            <span className="text-3xl font-black text-amber-300" data-testid="kart-pos">{ORDEM(hud.posicao)}</span>
+            <span className="text-3xl lg:text-4xl font-black text-amber-300" data-testid="kart-pos">{ORDEM(hud.posicao)}</span>
             <span className="text-xs text-slate-400">/ {hud.total}</span>
           </div>
-          <div className="rounded-xl bg-slate-900/80 border border-white/10 px-3 py-1.5 text-xs text-white flex items-center gap-3">
+          <div className="rounded-xl bg-slate-900/80 border border-white/10 px-3 py-1.5 lg:px-4 lg:py-2 text-xs lg:text-sm text-white flex items-center gap-3">
             {hud.batalha ? (
               <>
                 <span data-testid="kart-batalha-baloes" className="inline-flex items-center gap-1">
@@ -885,9 +979,9 @@ export default function BateuKart({ onScore, onExit }: Props) {
         </div>
       )}
 
-      {/* ── minimapa ── */}
-      <div className="absolute top-2 right-2 rounded-2xl bg-slate-900/70 border border-white/15 p-1.5">
-        <canvas ref={miniRef} width={140} height={140} className="block" data-testid="kart-minimapa" />
+      {/* ── minimapa (v95: 176 no ≥lg — o desenho escala com mini.width) ── */}
+      <div className="absolute top-2 right-2 rounded-2xl bg-slate-900/70 border border-white/15 p-1.5 lg:p-2.5">
+        <canvas ref={miniRef} width={miniLado} height={miniLado} className="block" data-testid="kart-minimapa" data-lado={miniLado} />
       </div>
 
       {/* ── velocímetro (v94: ARCO SVG com agulha — mantém o número km/h real) ── */}
@@ -908,7 +1002,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
         const [ax, ay] = polar(34, A0 - VARREDURA * frac);
         return (
           <div className="absolute bottom-3 right-3 rounded-2xl bg-slate-900/80 border border-white/15 px-3 py-2" data-testid="kart-vel">
-            <svg viewBox="0 0 120 78" width="132" height="86" data-testid="kart-vel-arco" aria-hidden="true">
+            <svg viewBox="0 0 120 78" width="132" height="86" className="lg:w-[164px] lg:h-auto" data-testid="kart-vel-arco" aria-hidden="true">
               <path d={arco(1)} fill="none" stroke="#334155" strokeWidth="9" strokeLinecap="round" />
               {/* zonas de referência (arcos de fundo) */}
               <path d={arco(0.55)} fill="none" stroke="#34d399" strokeWidth="2.5" opacity={0.35} />
@@ -919,7 +1013,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
               <circle cx="60" cy="62" r="4" fill="#f8fafc" />
               <text x="60" y="74" textAnchor="middle" className="fill-slate-300" style={{ fontSize: 9, fontWeight: 700 }}>km/h</text>
             </svg>
-            <div className="text-2xl font-black text-white leading-none text-center" style={{ marginTop: -14 }}>
+            <div className="text-2xl lg:text-3xl font-black text-white leading-none text-center" style={{ marginTop: -14 }}>
               <span data-testid="kart-vel-num">{Math.round(hud.vel * 4)}</span>
             </div>
             {(hud.boost || hud.escudo) && (
@@ -954,10 +1048,14 @@ export default function BateuKart({ onScore, onExit }: Props) {
         <div className="absolute bottom-16 sm:bottom-3 left-1/2 -translate-x-1/2">
           <button
             onClick={() => motorRef.current?.pulsarItem()}
-            className={`w-16 h-16 rounded-2xl border-2 grid place-items-center text-3xl font-black ${hud.item ? "bg-slate-900/85 border-amber-400 hover:bg-slate-800" : "bg-slate-900/60 border-white/15"}`}
+            className={`w-16 h-16 rounded-2xl border-2 grid place-items-center text-3xl font-black ${hud.item ? "bg-slate-900/85 border-amber-400 hover:bg-slate-800" : "bg-slate-900/60 border-white/15"} ${roletaRodando ? "ring-2 ring-amber-300/70" : ""}`}
             data-testid="kart-item"
           >
-            {hud.item ? ICONES_ITEM[hud.item] ?? "?" : ""}
+            {hud.item
+              ? roletaRodando
+                ? <span data-testid="kart-item-roleta" data-rodando="1" className="kart-roleta-rodando">{roletaIcon}</span>
+                : <span className="kart-roleta-pop">{ICONES_ITEM[hud.item] ?? "?"}</span>
+              : ""}
           </button>
         </div>
       )}
@@ -1045,8 +1143,26 @@ export default function BateuKart({ onScore, onExit }: Props) {
       {/* ── resultados ── */}
       {hud?.payout && (
         <div className="absolute inset-0 z-[86] bg-black/75 grid place-items-center overflow-y-auto" data-testid="kart-resultados">
-          <div className="my-auto rounded-3xl border border-white/15 bg-slate-900/95 p-6 w-[min(92vw,480px)]">
-            <h2 className="text-center text-2xl font-black text-amber-300 flex items-center justify-center gap-2">
+          {/* v95: CONFETE no pódio — gatilho REAL (posição ≤3 do core); prefers-reduced-motion desliga */}
+          {!hud.batalha && hud.posicao <= 3 && (
+            <div className="pointer-events-none absolute inset-0 overflow-hidden" data-testid="kart-confete" aria-hidden="true">
+              {Array.from({ length: 26 }, (_, i) => (
+                <span
+                  key={i}
+                  className="kart-confete"
+                  style={{
+                    left: `${(i * 23 + 7) % 97}%`,
+                    background: CORES_CONFETE[i % CORES_CONFETE.length],
+                    width: i % 3 === 0 ? 6 : 8,
+                    height: i % 2 === 0 ? 12 : 15,
+                    animationDelay: `${((i * 7) % 20) * 0.1}s`,
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          <div className="my-auto rounded-3xl border border-white/15 bg-slate-900/95 p-6 lg:p-8 w-[min(92vw,480px)] lg:w-[min(92vw,560px)]">
+            <h2 className="text-center text-2xl lg:text-3xl font-black text-amber-300 flex items-center justify-center gap-2">
               <Trophy className="w-6 h-6" /> {t(hud.batalha ? "batalha.resultado.titulo" : "kart.resultado.titulo", { pos: ORDEM(hud.posicao) })}
             </h2>
             {hud.batalha && (
@@ -1056,7 +1172,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
             )}
             {/* v94: PÓDIO top-3 com as posições REAIS da corrida (só corridas — a batalha tem a sua classificação) */}
             {!hud.batalha && hud.resultados.length >= 3 && (
-              <div className="mt-4 flex items-end justify-center gap-2" data-testid="kart-podio">
+              <div className="mt-4 flex items-end justify-center gap-2 lg:gap-3" data-testid="kart-podio">
                 {[1, 0, 2].map((idx) => {
                   const r = hud.resultados[idx];
                   if (!r) return null;
@@ -1068,7 +1184,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
                   ][idx];
                   const nomeCurto = r.id === motorIdRef.current ? r.nome : r.nome.length > 12 ? `${r.nome.slice(0, 11)}…` : r.nome;
                   return (
-                    <div key={r.id} className="flex flex-col items-center w-28 min-w-0">
+                    <div key={r.id} className="flex flex-col items-center w-28 lg:w-36 min-w-0">
                       <div className="text-[11px] font-black text-white truncate max-w-full">{nomeCurto}</div>
                       <div className={`mt-1 w-full ${cfg.alt} rounded-t-xl bg-gradient-to-b ${cfg.cor} grid place-items-center shadow-lg`}>
                         <span className={`text-lg font-black ${cfg.rot}`}>{r.posicao}º</span>
@@ -1078,12 +1194,14 @@ export default function BateuKart({ onScore, onExit }: Props) {
                 })}
               </div>
             )}
-            <div className="mt-3 flex justify-center gap-4 text-sm">
-              <span className="inline-flex items-center gap-1 text-yellow-200" data-testid="kart-payout"><Coins className="w-4 h-4" /> +{hud.payout.moedas} {t("kart.moedas")}</span>
+            <div className="mt-3 flex justify-center gap-4 text-sm lg:text-base">
+              <span className="inline-flex items-center gap-1 text-yellow-200" data-testid="kart-payout"><Coins className="w-4 h-4" /> <ContagemPayout valor={hud.payout.moedas} testeId="kart-payout-num" prefixo="+" /> {t("kart.moedas")}</span>
               <span className="inline-flex items-center gap-1 text-sky-200"><ChevronUp className="w-4 h-4" /> +{hud.payout.xp} XP</span>
             </div>
             {hud.payout.recorde && (
-              <div className="mt-2 text-center text-xs font-black text-emerald-300">{t("kart.resultado.recorde")}</div>
+              <div className="mt-2 flex justify-center" data-testid="kart-recorde">
+                <span className="kart-recorde-brilho inline-flex items-center rounded-full bg-emerald-400/15 border border-emerald-300/40 px-3 py-1 text-xs font-black text-emerald-300">{t("kart.resultado.recorde")}</span>
+              </div>
             )}
             <div className="mt-4 max-h-64 overflow-y-auto rounded-xl border border-white/10">
               <table className="w-full text-xs">

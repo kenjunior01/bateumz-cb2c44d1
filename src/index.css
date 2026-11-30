@@ -6154,3 +6154,48 @@ html[data-contraste="alto"] :where(a, button, summary, [tabindex]):focus-visible
 @media (prefers-reduced-motion: reduce) {
   .kart-contagem-anim { animation: none; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   v95 «KART EM MOVIMENTO» — cinemática da corrida (apresentação só).
+   CONFETE do pódio (o gatilho é REAL: posição ≤3 do core) · ROLETA
+   do item (anúncio cosmético; o item REAL chega já pelo core) ·
+   SELO de recorde com brilho (o campo payout.recode é do core).
+   Tudo transform/opacity/filter — a régua de performance intocada.
+   prefers-reduced-motion desliga TUDO (e o TS também salta).
+   ═══════════════════════════════════════════════════════════════ */
+@keyframes kart-confete-cair {
+  0%   { transform: translateY(-4vh) rotate(0deg); opacity: 1; }
+  85%  { opacity: 1; }
+  100% { transform: translateY(110vh) rotate(560deg); opacity: 0; }
+}
+.kart-confete {
+  position: absolute;
+  top: 0;
+  border-radius: 2px;
+  animation: kart-confete-cair 2.1s ease-in forwards;
+}
+@keyframes kart-roleta-giro {
+  0%, 100% { transform: scale(1) rotate(-8deg); }
+  50%      { transform: scale(1.14) rotate(8deg); }
+}
+.kart-roleta-rodando {
+  display: inline-block;
+  animation: kart-roleta-giro 0.18s linear infinite;
+}
+@keyframes kart-roleta-pop {
+  0%   { transform: scale(1.6); opacity: 0.4; }
+  60%  { transform: scale(0.9); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.kart-roleta-pop {
+  display: inline-block;
+  animation: kart-roleta-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes kart-recorde-brilho {
+  0%, 100% { filter: brightness(1); }
+  50%      { filter: brightness(1.45); }
+}
+.kart-recorde-brilho { animation: kart-recorde-brilho 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .kart-confete, .kart-roleta-rodando, .kart-roleta-pop, .kart-recorde-brilho { animation: none; }
+}

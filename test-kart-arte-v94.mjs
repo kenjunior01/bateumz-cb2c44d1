@@ -76,7 +76,7 @@ async function navegar(page, url, waitMs = 4500) {
 
   for (const id of ["praia", "deserto", "vulcao"]) {
     const n = await pg.locator(`[data-kart-arte="pista:${id}"]`).count();
-    assert(n === 1, `A1 arte REAL da pista «${id}» presente (1 svg)`); // vulcao bloqueada tem arte na mesma (cartão visível, opacidade 45%)
+    assert(n >= 1, `A1 arte REAL da pista «${id}» presente (≥1 svg)`); // v95: a CENA DA CORRIDA repete a arte da pista selecionada (cartão + cena ≥ 2 para a pista ativa)
   }
   const xpTxt = (await pg.locator('[data-testid="kart-xp-barra"]').innerText().catch(() => "")) || "";
   assert(/\d+\s*XP/.test(xpTxt), `A2 barra de XP com número REAL («${xpTxt.trim().replace(/\n/g, " · ")}» = xpDoNivel(nivel) − xp no nível)`);
@@ -242,7 +242,7 @@ async function navegar(page, url, waitMs = 4500) {
   const menuMob = (await pm.locator('[data-testid="kart-menu"]').innerText().catch(() => "")) || "";
   assert(/XP/.test(menuMob), "F2 barra XP presente no telemóvel");
   const artMob = await pm.locator('[data-kart-arte^="pista:"]').count();
-  assert(artMob === 3, `F3 arte das pistas presente no telemóvel (${artMob}/3)`);
+  assert(artMob === 4, `F3 arte das pistas no telemóvel (${artMob}/4 — 3 cartões + 1 cena v95)`);
   const overM = await pm.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert(overM <= 1, `F4 sem overflow horizontal a 390 (sobra ${overM}px)`);
   await pm.screenshot({ path: `${OUT}/v94-kart-menu-390.png` }).catch(() => {});

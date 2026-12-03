@@ -1,4 +1,5 @@
 import type { LeaderEntry } from "@/components/livegames/LiveLeaderboard";
+import { escapeHtml } from "@/lib/html";
 
 export type LiveSession = {
   code: string;
@@ -104,10 +105,10 @@ export const printGameAggregatePDF = (aggregates: GameAggregate[]) => {
 <div class="meta">Gerado em ${new Date().toLocaleString("pt-PT")} · ${aggregates.length} jogo(s)</div>
 <button onclick="window.print()" style="padding:8px 14px;border-radius:9999px;border:none;background:#10b981;color:white;font-weight:600;cursor:pointer;margin-bottom:16px;">Imprimir / Guardar como PDF</button>
 ${aggregates.map((g) => `
-  <h2>${g.game} <span class="badge">${g.plays} jogadas · ${g.uniquePlayers} jogador(es) · ${g.livesCount} live(s)</span></h2>
+  <h2>${escapeHtml(g.game)} <span class="badge">${escapeHtml(g.plays)} jogadas · ${escapeHtml(g.uniquePlayers)} jogador(es) · ${escapeHtml(g.livesCount)} live(s)</span></h2>
   <table><thead><tr><th>#</th><th>Jogador</th><th>Pontuação total</th><th>Jogadas</th></tr></thead>
   <tbody>${g.topPlayers.map((p, i) => `
-    <tr class="${i===0?"winner":""}"><td>${i+1}</td><td>${p.name}</td><td>${p.score}</td><td>${p.plays}</td></tr>`).join("")}
+    <tr class="${i===0?"winner":""}"><td>${i+1}</td><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.score)}</td><td>${escapeHtml(p.plays)}</td></tr>`).join("")}
   ${g.topPlayers.length===0?'<tr><td colspan="4" style="text-align:center;color:#94a3b8;">Sem jogadores</td></tr>':''}</tbody></table>
 `).join("")}
 </body></html>`;
@@ -173,12 +174,12 @@ export const printSessionsPDF = (sessions: LiveSession[]) => {
 <div class="meta">Gerado em ${fmt(Date.now())} · ${sessions.length} live(s)</div>
 <button onclick="window.print()" style="padding:8px 14px;border-radius:9999px;border:none;background:#10b981;color:white;font-weight:600;cursor:pointer;margin-bottom:16px;">Imprimir / Guardar como PDF</button>
 ${sessions.map((s) => `
-  <h2>Live ${s.code} <span class="badge">${s.activeGame || "—"}</span></h2>
-  <div class="meta">Início: ${fmt(s.startedAt)} · Fim: ${fmt(s.endedAt)} · Duração: ${Math.round(s.durationSec/60)} min</div>
-  ${s.winners.length ? `<div class="meta"><strong>Vencedores:</strong> ${s.winners.map((w) => `${w.name}${w.meta ? ` (${w.meta})` : ""}`).join(" · ")}</div>` : ""}
+  <h2>Live ${escapeHtml(s.code)} <span class="badge">${escapeHtml(s.activeGame || "—")}</span></h2>
+  <div class="meta">Início: ${escapeHtml(fmt(s.startedAt))} · Fim: ${escapeHtml(fmt(s.endedAt))} · Duração: ${escapeHtml(Math.round(s.durationSec/60))} min</div>
+  ${s.winners.length ? `<div class="meta"><strong>Vencedores:</strong> ${s.winners.map((w) => `${escapeHtml(w.name)}${w.meta ? ` (${escapeHtml(w.meta)})` : ""}`).join(" · ")}</div>` : ""}
   <table><thead><tr><th>#</th><th>Jogador</th><th>Jogo</th><th>Pontos</th><th>Hora</th></tr></thead>
   <tbody>${[...s.leaderboard].sort((a,b)=>b.score-a.score).map((e,i)=>`
-    <tr class="${i===0?"winner":""}"><td>${i+1}</td><td>${e.name}</td><td>${e.game}</td><td>${e.score}</td><td>${fmt(e.at)}</td></tr>`).join("")}
+    <tr class="${i===0?"winner":""}"><td>${i+1}</td><td>${escapeHtml(e.name)}</td><td>${escapeHtml(e.game)}</td><td>${escapeHtml(e.score)}</td><td>${escapeHtml(fmt(e.at))}</td></tr>`).join("")}
   ${s.leaderboard.length===0?'<tr><td colspan="5" style="text-align:center;color:#94a3b8;">Sem participantes</td></tr>':''}</tbody></table>
 `).join("")}
 </body></html>`;

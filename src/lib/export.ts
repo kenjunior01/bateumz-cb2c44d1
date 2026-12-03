@@ -1,3 +1,5 @@
+import { csvCell } from "@/lib/csv";
+
 export const exportToCSV = (data: any[], filename: string) => {
   if (data.length === 0) return;
 
@@ -8,7 +10,7 @@ export const exportToCSV = (data: any[], filename: string) => {
       headers
         .map((header) => {
           const value = row[header] ?? "";
-          return `"${String(value).replace(/"/g, '""')}"`;
+          return csvCell(value);
         })
         .join(",")
     ),

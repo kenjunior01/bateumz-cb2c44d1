@@ -63,6 +63,7 @@ Deno.serve(async (req) => {
         intent: 'CAPTURE',
         purchase_units: [{
           reference_id: raffle.id,
+          custom_id: claims.claims.sub,
           description: `${raffle.title} x${quantity}`,
           amount: { currency_code: currency, value: total },
         }],

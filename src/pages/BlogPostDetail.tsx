@@ -37,6 +37,7 @@ import {
   User,
 } from "lucide-react";
 import { toast } from "sonner";
+import { serializeJsonLd } from "@/lib/html";
 
 /* ─── Tipos ─── */
 interface BlogPost {
@@ -446,7 +447,7 @@ export default function BlogPostDetail() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: serializeJsonLd({
             "@context": "https://schema.org",
             "@type": "Article",
             headline: pageTitle,

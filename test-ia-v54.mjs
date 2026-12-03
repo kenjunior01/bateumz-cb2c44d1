@@ -304,8 +304,12 @@ async function main() {
   const corpoValido = JSON.stringify({ model: MODELO_PADRAO, messages: [{ role: "user", content: "olá proxy" }], temperature: 1, top_p: 0.95, max_tokens: 256, chat_template_kwargs: { enable_thinking: true } });
   const rChat = await fetch(`http://127.0.0.1:${PORTA_PROXY}/api/ia/chat`, { method: "POST", headers: { "content-type": "application/json" }, body: corpoValido });
   const textoStream = await lerCorpoInteiro(rChat);
-  t("proxy: SSE do upstream chega INTEGRO byte a byte",
-    rChat.status === 200 && textoStream === corpoSseEsperado("normal", JSON.parse(corpoValido), true));
+  const corpoValidoObj = JSON.parse(corpoValido);
+  const corpoSeguro = { ...corpoValidoObj, messages: [{ role: "system", content: "server-owned" }, ...corpoValidoObj.messages] };
+  t("proxy: SSE com prompt do servidor e mensagens validadas",
+    rChat.status === 200 && textoStream === corpoSseEsperado("normal", corpoSeguro, true));
+  const r400system = await fetch(`http://127.0.0.1:${PORTA_PROXY}/api/ia/chat`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: MODELO_PADRAO, messages: [{ role: "system", content: "client-controlled" }] }) });
+  t("validação: papel system do cliente → 400", r400system.status === 400);
   t("proxy: cabeçalho de stream correto",
     (rChat.headers.get("content-type") ?? "").includes("text/event-stream") && rChat.headers.get("cache-control") === "no-store");
 

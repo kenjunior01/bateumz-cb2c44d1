@@ -51,10 +51,14 @@ Deno.serve(async (req) => {
       .from("spin_wheel_games")
       .select("id, spin_cost")
       .eq("id", wheel_id)
+      .eq("is_published", true)
       .single();
 
     if (gameError || !game) {
-      throw new Error("Game not found or error fetching game: " + gameError?.message);
+      return new Response(JSON.stringify({ error: "Game not found" }), {
+        status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const { data: segments, error: segmentsError } = await supabase

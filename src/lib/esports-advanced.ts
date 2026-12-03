@@ -2107,82 +2107,10 @@ export async function settleP2PDuel(
   winnerId: string,
   isDraw: boolean = false,
 ): Promise<P2PChallenge> {
-  const { data: challenge } = await sb.from('p2p_challenges').select('*').eq('id', challengeId).single();
-  if (!challenge) throw new Error('Duelo nao encontrado');
-  if (challenge.status !== 'active') throw new Error('Duelo nao esta ativo');
-
-  const winnerIsCreator = winnerId === challenge.creator_id;
-  const winnerName = winnerIsCreator ? challenge.creator_display_name : (challenge.opponent_display_name || 'Oponente');
-  const loserId = winnerIsCreator ? challenge.opponent_id : challenge.creator_id;
-
-  let winnerPayout = 0;
-
-  if (isDraw) {
-    // Refund both
-    for (const uid of [challenge.creator_id, challenge.opponent_id!]) {
-      if (!uid) continue;
-      const w = await getOrCreateWallet(uid);
-      const nb = w.balance + challenge.wager_amount;
-      await sb.from('user_wallets').update({ balance: nb }).eq('user_id', uid);
-      await addWalletTransaction({
-        user_id: uid,
-        type: 'p2p_draw',
-        amount: challenge.wager_amount,
-        balance_after: nb,
-        description: `Empate no duelo #${challengeId.slice(0, 8)} — reembolsado`,
-        reference_id: challengeId,
-      });
-    }
-  } else {
-    // Winner takes prize pool minus platform fee
-    winnerPayout = challenge.prize_pool - challenge.platform_fee;
-    const w = await getOrCreateWallet(winnerId!);
-    const nb = w.balance + winnerPayout;
-    await sb.from('user_wallets').update({
-      balance: nb,
-      total_earned: w.total_earned + winnerPayout,
-      total_won: w.total_won + winnerPayout,
-    }).eq('user_id', winnerId!);
-    await addWalletTransaction({
-      user_id: winnerId!,
-      type: 'p2p_won',
-      amount: winnerPayout,
-      balance_after: nb,
-      description: `Vitória no duelo! +${winnerPayout} moedas vs ${winnerIsCreator ? challenge.opponent_display_name : challenge.creator_display_name}`,
-      reference_id: challengeId,
-    });
-
-    // Record loss for loser
-    if (loserId) {
-      const lw = await getOrCreateWallet(loserId);
-      await sb.from('user_wallets').update({
-        total_lost: lw.total_lost + challenge.wager_amount,
-      }).eq('user_id', loserId);
-      await addWalletTransaction({
-        user_id: loserId,
-        type: 'p2p_lost',
-        amount: 0,
-        balance_after: lw.balance,
-        description: `Derrota no duelo vs ${winnerName}`,
-        reference_id: challengeId,
-      });
-    }
-  }
-
-  const { data: settled, error } = await sb
-    .from('p2p_challenges')
-    .update({
-      status: 'completed',
-      winner_id: isDraw ? null : winnerId,
-      winner_display_name: isDraw ? null : winnerName,
-      completed_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', challengeId)
-    .select()
-    .single();
-  if (error) throw new Error('Erro ao resolver duelo: ' + error.message);
-  return settled;
+  void challengeId;
+  void winnerId;
+  void isDraw;
+  throw new Error('O resultado e o pagamento de duelos exigem verificação pelo servidor.');
 }
 
 // ============================================================
@@ -2346,54 +2274,9 @@ export async function settleP2PGroupChallenge(
   challengeId: string,
   winnerId: string,
 ): Promise<P2PChallenge> {
-  const { data: challenge } = await sb.from('p2p_challenges').select('*').eq('id', challengeId).single();
-  if (!challenge) throw new Error('Desafio nao encontrado');
-  if (challenge.status !== 'active') throw new Error('Desafio nao esta ativo');
-
-  const payout = challenge.prize_pool - challenge.platform_fee;
-  const w = await getOrCreateWallet(winnerId);
-  const nb = w.balance + payout;
-  await sb.from('user_wallets').update({
-    balance: nb,
-    total_earned: w.total_earned + payout,
-    total_won: w.total_won + payout,
-  }).eq('user_id', winnerId);
-
-  const participants = (challenge.participants || []) as unknown as P2PParticipant[];
-  const winnerName = participants.find(p => p.user_id === winnerId)?.display_name || 'Vencedor';
-
-  await addWalletTransaction({
-    user_id: winnerId,
-    type: 'p2p_won',
-    amount: payout,
-    balance_after: nb,
-    description: `Venceste o desafio de grupo! +${payout} moedas`,
-    reference_id: challengeId,
-  });
-
-  // Record losses
-  for (const p of participants) {
-    if (p.user_id === winnerId) continue;
-    const lw = await getOrCreateWallet(p.user_id);
-    await sb.from('user_wallets').update({
-      total_lost: lw.total_lost + challenge.wager_amount,
-    }).eq('user_id', p.user_id);
-  }
-
-  const { data: settled, error } = await sb
-    .from('p2p_challenges')
-    .update({
-      status: 'completed',
-      winner_id: winnerId,
-      winner_display_name: winnerName,
-      completed_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', challengeId)
-    .select()
-    .single();
-  if (error) throw new Error('Erro ao resolver desafio: ' + error.message);
-  return settled;
+  void challengeId;
+  void winnerId;
+  throw new Error('O resultado e o pagamento de desafios de grupo exigem verificação pelo servidor.');
 }
 
 // ============================================================

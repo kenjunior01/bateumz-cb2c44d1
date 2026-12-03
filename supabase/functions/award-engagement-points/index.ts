@@ -77,51 +77,22 @@ Deno.serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Get current engagement points
-    const { data: currentData, error: currentError } = await supabase
-      .from("engagement_points")
-      .select("points, total_lifetime_points")
-      .eq("user_id", userId)
-      .eq("region_id", regionId)
-      .single();
-
-    if (currentError && currentError.code !== "PGRST116") {
-      throw currentError;
+    const { data: award, error: awardError } = await supabase.rpc(
+      "award_engagement_points_verified",
+      {
+        p_region_id: regionId,
+        p_reason: reason,
+        p_related_id: relatedId || null,
+      },
+    );
+    if (awardError) {
+      return new Response(JSON.stringify({ error: awardError.message }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
-    const currentPoints = currentData?.points || 0;
-    const totalLifetimePoints = currentData?.total_lifetime_points || 0;
-
-    // Upsert engagement points
-    const { error: upsertError } = await supabase
-      .from("engagement_points")
-      .upsert(
-        {
-          user_id: userId,
-          region_id: regionId,
-          points: currentPoints + pointsToAdd,
-          total_lifetime_points: totalLifetimePoints + pointsToAdd,
-        },
-        { onConflict: "user_id,region_id" }
-      );
-
-    if (upsertError) throw upsertError;
-
-    // Log the points change
-    const { error: logError } = await supabase
-      .from("points_log")
-      .insert({
-        user_id: userId,
-        region_id: regionId,
-        reason: reason,
-        points: pointsToAdd,
-        related_id: relatedId,
-        created_at: new Date().toISOString(),
-      });
-
-    if (logError) throw logError;
-
-    return new Response(JSON.stringify({ success: true, pointsAwarded: pointsToAdd }), {
+    return new Response(JSON.stringify(award), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {

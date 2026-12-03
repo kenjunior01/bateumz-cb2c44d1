@@ -277,7 +277,6 @@ const DashboardAlienacao = () => {
         warranty_months: Number(form.warranty_months) || 0,
         whatsapp: form.whatsapp.trim(),
         status: form.status,
-        featured: form.featured,
       };
 
       if (editing) {
@@ -695,10 +694,6 @@ const DashboardAlienacao = () => {
               <label className="flex items-center gap-2 text-sm">
                 <Switch checked={form.documents_ready} onCheckedChange={(v) => setForm({ ...form, documents_ready: v })} />
                 Documentação pronta
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <Switch checked={form.featured} onCheckedChange={(v) => setForm({ ...form, featured: v })} />
-                ⭐ Bem em destaque
               </label>
             </div>
 

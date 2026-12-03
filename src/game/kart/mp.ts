@@ -22,6 +22,7 @@ export interface OlaKartRede {
   nome: string;
   kart: KartId;
   melhorias: Partial<Record<MelhoriaId, number>>;
+  accessToken: string;
 }
 
 export interface CorredorInicio {
@@ -123,9 +124,14 @@ export class RedeKart {
     ws.onopen = () => {
       this.tentativa = 0;
       if (ws.readyState === WebSocket.OPEN && this.ola) {
-        ws.send(JSON.stringify({ t: "ola", nome: this.ola.nome, kart: this.ola.kart, melhorias: this.ola.melhorias }));
+        ws.send(JSON.stringify({
+          t: "ola",
+          nome: this.ola.nome,
+          kart: this.ola.kart,
+          melhorias: this.ola.melhorias,
+          accessToken: this.ola.accessToken,
+        }));
       }
-      this.setEstado("lobby");
       this.timerPing = window.setInterval(() => {
         if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "ping", ts: Date.now() }));
       }, 5000);
@@ -136,7 +142,7 @@ export class RedeKart {
     ws.onclose = () => {
       if (this.timerPing) { clearInterval(this.timerPing); this.timerPing = null; }
       if (this.timerEnt) { clearInterval(this.timerEnt); this.timerEnt = null; }
-      if (this.fechadoPeloUtilizador) { this.setEstado("fechado"); return; }
+      if (this.fechadoPeloUtilizador) { this.ola = null; this.setEstado("fechado"); return; }
       this.setEstado("solo");
       this.agendarRecon();
     };
@@ -156,7 +162,13 @@ export class RedeKart {
     let m: Record<string, unknown>;
     try { m = JSON.parse(String(ev.data)) as Record<string, unknown>; } catch { return; }
     const t = m.t;
-    if (t === "bemvindo") {
+    if (t === "auth_erro") {
+      this.fechadoPeloUtilizador = true;
+      this.ola = null;
+      this.escutas?.aoCorrigido("autenticacao-necessaria");
+      this.ws?.close(4003, "autenticacao necessaria");
+      this.setEstado("fechado");
+    } else if (t === "bemvindo") {
       this.setEstado(m.sala === "corrida" ? "corrida" : "lobby");
     } else if (t === "lobby") {
       this.setEstado("lobby");

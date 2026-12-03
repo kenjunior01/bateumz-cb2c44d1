@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchRanking, buildLiveRankingUrl, type AmbassadorRanking } from "@/lib/ambassador";
 import { toast } from "sonner";
+import { csvCell } from "@/lib/csv";
 
 type Prize = {
   id: string;
@@ -110,7 +111,9 @@ const DashboardAmbassadors = () => {
 
   const exportCSV = () => {
     const header = "position,display_name,ref_code,visits\n";
-    const rows = ranking.map((r, i) => `${i + 1},"${(r.display_name || "").replace(/"/g, '""')}",${r.ref_code},${r.visits}`).join("\n");
+    const rows = ranking
+      .map((r, i) => [i + 1, r.display_name || "", r.ref_code, r.visits].map(csvCell).join(","))
+      .join("\n");
     const blob = new Blob([header + rows], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

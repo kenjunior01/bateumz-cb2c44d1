@@ -201,14 +201,14 @@ export default function SocialRaffleEntry({ raffleId, socialActions, totalTicket
       }
     }
 
-    // Always auto-approve - no waiting!
+    // Entries always require organizer/admin moderation.
     const entryData = {
       raffle_id: raffleId,
       user_id: user.id,
       social_username: username.trim(),
       missions_completed: completedActions,
       proofs: uploadedProofs,
-      status: "approved",
+      status: "pending",
       ticket_number: selectedNumber,
     };
 
@@ -227,7 +227,10 @@ export default function SocialRaffleEntry({ raffleId, socialActions, totalTicket
           social_username: username.trim(),
           missions_completed: completedActions,
           proofs: uploadedProofs,
-          status: "approved",
+          status: "pending",
+          reviewed_by: null,
+          reviewed_at: null,
+          rejection_reason: null,
           ticket_number: selectedNumber,
         })
         .eq("id", entry.id);

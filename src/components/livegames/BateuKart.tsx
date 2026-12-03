@@ -35,6 +35,7 @@ import {
   type ResultadoKart,
 } from "@/lib/desafios.ts";
 import { RedeKart, type EstadoMpKart } from "@/game/kart/mp.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { adaptadorSomKart, somGlobal, type MotorSom } from "@/game/som.ts";
 import {
   IDS_KARTS, IDS_MELHORIAS, PISTAS, KARTS, custoMelhoria, kartDesbloqueado,
@@ -388,6 +389,10 @@ export default function BateuKart({ onScore, onExit }: Props) {
         if (motorRef.current && id !== motorRef.current.idMeu()) pushToast(t("kart.mp.saiuCorredor", { nome }), "info");
       },
       aoCorrigido: (motivo) => {
+        if (motivo === "autenticacao-necessaria") {
+          setAvisoRede("A sessão não foi aceite pelo servidor. Inicia sessão novamente ou tenta mais tarde. O modo solo continua disponível.");
+          return;
+        }
         if (motivo === "sala-cheia-espera") pushToast(t("kart.mp.espectando"), "info");
         else pushToast(t("kart.mp.corrigido", { motivo }), "golpe");
       },
@@ -591,13 +596,24 @@ export default function BateuKart({ onScore, onExit }: Props) {
   }, []);
 
   // ── v66 ONLINE: entrar/sair da sala ──
-  const entrarRede = useCallback(() => {
+  const entrarRede = useCallback(async () => {
     setAvisoRede(null);
-    redeRef.current?.ligar(RedeKart.urlPadrao(), {
-      nome: nomePiloto,
-      kart: kartSel,
-      melhorias: melhoriasDe(lerSave(), kartSel),
-    });
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      const session = data.session;
+      if (error || !session?.access_token || session.user.is_anonymous !== false) {
+        setAvisoRede("Inicia sessão numa conta registada para jogar online. O modo solo continua disponível.");
+        return;
+      }
+      redeRef.current?.ligar(RedeKart.urlPadrao(), {
+        nome: nomePiloto,
+        kart: kartSel,
+        melhorias: melhoriasDe(lerSave(), kartSel),
+        accessToken: session.access_token,
+      });
+    } catch {
+      setAvisoRede("Não foi possível verificar a sessão. Tenta novamente. O modo solo continua disponível.");
+    }
   }, [kartSel, nomePiloto]);
 
   const sairRede = useCallback(() => {

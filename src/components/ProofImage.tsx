@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 /**
  * Resolves a social-proof reference to a viewable URL.
  * Legacy entries store an absolute URL; new entries store the private
- * storage path in the `social-proofs` bucket, which needs a signed URL.
+ * storage path in the `social-proofs` bucket, which requires an authorized download.
  */
 export function useProofUrl(ref: string | null | undefined) {
   const [url, setUrl] = useState<string | null>(null);
@@ -20,14 +20,21 @@ export function useProofUrl(ref: string | null | undefined) {
       setUrl(ref);
       return;
     }
-    supabase.storage
+    let objectUrl: string | null = null;
+    void supabase.storage
       .from("social-proofs")
-      .createSignedUrl(ref, 60 * 60)
-      .then(({ data }) => {
-        if (!cancelled) setUrl(data?.signedUrl ?? null);
+      .download(ref)
+      .then(({ data, error }) => {
+        if (cancelled || error || !data) {
+          if (!cancelled) setUrl(null);
+          return;
+        }
+        objectUrl = URL.createObjectURL(data);
+        if (!cancelled) setUrl(objectUrl);
       });
     return () => {
       cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [ref]);
 

@@ -90,6 +90,7 @@ import { LeaderEntry } from "./LiveLeaderboard";
 import { buildOverlayUrl, getPublicBaseUrl, isOnPublicDomain } from "@/lib/publicUrl";
 import { shareTo } from "@/lib/share";
 import { fireConfetti } from "@/lib/celebrate";
+import { escapeHtml } from "@/lib/html";
 import {
   playPopSound,
   playWinSound,
@@ -1350,10 +1351,10 @@ const LiveControlPanel = ({
       .sort((a, b) => b.score - a.score)
       .map(
         (e, i) =>
-          `<tr><td>${i + 1}</td><td>${e.name.replace(/[<>&]/g, "")}</td><td>${e.game.replace(/[<>&]/g, "")}</td><td>${e.score}</td><td>${new Date(e.at).toLocaleString("pt-MZ")}</td></tr>`,
+          `<tr><td>${i + 1}</td><td>${escapeHtml(e.name)}</td><td>${escapeHtml(e.game)}</td><td>${escapeHtml(e.score)}</td><td>${escapeHtml(new Date(e.at).toLocaleString("pt-MZ"))}</td></tr>`,
       )
       .join("");
-    const html = `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Live ${liveCode} — Relatório</title>
+    const html = `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Live ${escapeHtml(liveCode)} — Relatório</title>
       <style>
         body{font-family:Inter,system-ui,sans-serif;padding:32px;color:#0b1220}
         h1{font-family:'Space Grotesk',sans-serif;margin:0 0 4px}
@@ -1375,18 +1376,18 @@ const LiveControlPanel = ({
         .pod .s{font-size:18px;font-weight:700;font-family:'Space Grotesk',sans-serif}
       </style></head>
       <body>
-        <h1>Relatório da Live ${liveCode || ""}</h1>
-        <div class="muted">Exportado em ${new Date().toLocaleString("pt-MZ")} · ${entries.length} jogadas · ${stats.players} jogadores únicos · qualidade ${quality}/100</div>
+        <h1>Relatório da Live ${escapeHtml(liveCode || "")}</h1>
+        <div class="muted">Exportado em ${escapeHtml(new Date().toLocaleString("pt-MZ"))} · ${escapeHtml(entries.length)} jogadas · ${escapeHtml(stats.players)} jogadores únicos · qualidade ${escapeHtml(quality)}/100</div>
         <div class="grid">
-          <div class="stat"><div class="l">Jogadores</div><div class="v">${stats.players}</div></div>
-          <div class="stat"><div class="l">Jogadas</div><div class="v">${stats.plays}</div></div>
-          <div class="stat"><div class="l">Pico</div><div class="v">${stats.peak}</div></div>
-          <div class="stat"><div class="l">Média</div><div class="v">${stats.avg}</div></div>
+          <div class="stat"><div class="l">Jogadores</div><div class="v">${escapeHtml(stats.players)}</div></div>
+          <div class="stat"><div class="l">Jogadas</div><div class="v">${escapeHtml(stats.plays)}</div></div>
+          <div class="stat"><div class="l">Pico</div><div class="v">${escapeHtml(stats.peak)}</div></div>
+          <div class="stat"><div class="l">Média</div><div class="v">${escapeHtml(stats.avg)}</div></div>
         </div>
         <div class="podium">
-          ${podium[0] ? `<div class="pod g"><div class="r">🥇 1º</div><div class="n">${podium[0].name}</div><div class="s">${podium[0].score} pts</div></div>` : ""}
-          ${podium[1] ? `<div class="pod s"><div class="r">🥈 2º</div><div class="n">${podium[1].name}</div><div class="s">${podium[1].score} pts</div></div>` : ""}
-          ${podium[2] ? `<div class="pod b"><div class="r">🥉 3º</div><div class="n">${podium[2].name}</div><div class="s">${podium[2].score} pts</div></div>` : ""}
+          ${podium[0] ? `<div class="pod g"><div class="r">🥇 1º</div><div class="n">${escapeHtml(podium[0].name)}</div><div class="s">${escapeHtml(podium[0].score)} pts</div></div>` : ""}
+          ${podium[1] ? `<div class="pod s"><div class="r">🥈 2º</div><div class="n">${escapeHtml(podium[1].name)}</div><div class="s">${escapeHtml(podium[1].score)} pts</div></div>` : ""}
+          ${podium[2] ? `<div class="pod b"><div class="r">🥉 3º</div><div class="n">${escapeHtml(podium[2].name)}</div><div class="s">${escapeHtml(podium[2].score)} pts</div></div>` : ""}
         </div>
         <table><thead><tr><th>#</th><th>Jogador</th><th>Jogo</th><th>Pontos</th><th>Quando</th></tr></thead><tbody>${rows}</tbody></table>
       </body></html>`;

@@ -154,35 +154,7 @@ export async function addTournamentPoints(
     p_points: points,
     p_wins: wins,
   });
-  if (error) {
-    // Fallback: fetch existing and update manually
-    const { data: existing } = await sb
-      .from("tournament_standings")
-      .select("*")
-      .eq("tournament_id", tournamentId)
-      .eq("user_id", userId)
-      .single();
-
-    if (existing) {
-      await sb
-        .from("tournament_standings")
-        .update({
-          total_points: (existing.total_points ?? 0) + points,
-          wins: (existing.wins ?? 0) + wins,
-          games_played: (existing.games_played ?? 0) + 1,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", existing.id);
-    } else {
-      await sb.from("tournament_standings").insert({
-        tournament_id: tournamentId,
-        user_id: userId,
-        total_points: points,
-        wins,
-        games_played: 1,
-      });
-    }
-  }
+  if (error) throw error;
 }
 
 export async function getActiveTournament(): Promise<Tournament | null> {

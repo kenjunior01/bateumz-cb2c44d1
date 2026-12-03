@@ -45,6 +45,23 @@ const TIMEOUT_SILENCIO = 45_000;
 
 const log = (...a) => console.log(new Date().toISOString(), "[kart]", ...a);
 
+async function verificarUtilizadorKart(token) {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY;
+  if (!url || !key || typeof token !== "string" || !token.trim()) return null;
+  try {
+    const resposta = await fetch(`${url.replace(/\/$/, "")}/auth/v1/user`, {
+      headers: { apikey: key, Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!resposta.ok) return null;
+    const user = await resposta.json();
+    return typeof user?.id === "string" && user.id.trim() && user.is_anonymous === false ? user.id : null;
+  } catch {
+    return null;
+  }
+}
+
 const pista = construirPista(pistaPorId(PISTA_ID)); // A MESMA pista determinística de todos
 
 // ── Estado da sala ─────────────────────────────────────────────
@@ -194,10 +211,11 @@ wss.on("connection", (ws) => {
   const id = proximoId++;
   const jogador = { id, nome: "", kart: null, melhorias: {}, corredorId: undefined, ws, ent: null, entUso: false, ultEntMs: 0, msgsTs: [] };
   let registrado = false;
+  let autenticando = false;
   ws.isAlive = true;
   ws.on("pong", () => { ws.isAlive = true; });
 
-  ws.on("message", (bytes) => {
+  ws.on("message", async (bytes) => {
     if (jogador.msgsTs.length >= MAX_MSGS_JANELA) {
       const agora = Date.now();
       jogador.msgsTs = jogador.msgsTs.filter((ts) => agora - ts < 1000);
@@ -211,9 +229,19 @@ wss.on("connection", (ws) => {
     const t = m.t;
 
     if (t === "ola") {
-      if (registrado) return;
+      if (registrado || autenticando) return;
       const o = validaOlaKart(m);
       if (!o) { enviar(jogador, { t: "corrigido", motivo: "ola-invalido" }); return; }
+      autenticando = true;
+      const userId = await verificarUtilizadorKart(m.accessToken);
+      autenticando = false;
+      if (ws.readyState !== WebSocket.OPEN) return;
+      if (!userId) {
+        enviar(jogador, { t: "auth_erro" });
+        try { ws.close(4003, "autenticacao necessaria"); } catch { /* noop */ }
+        return;
+      }
+      jogador.userId = userId;
       if (jogadores.size >= MAX_CORREDORES + 8) { enviar(jogador, { t: "sala_cheia" }); try { ws.close(4001, "sala cheia"); } catch { /* noop */ } return; }
       jogador.nome = o.nome;
       jogador.kart = o.kart;

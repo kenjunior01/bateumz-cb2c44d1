@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796262514521,
+      "tag": "0000_restrict_selected_public_reads_and_raffle_uploads",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796262565784,
+      "tag": "0001_enforce_selected_ownership_and_moderation_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796262621530,
+      "tag": "0002_secure_selected_battles_contracts_and_competitions",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796262660410,
+      "tag": "0003_verify_engagement_events_and_ambassador_visits",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796262928569,
+      "tag": "0004_close_remaining_selected_policy_gaps",
+      "breakpoints": true
+    }
+  ]
+}

@@ -44,6 +44,27 @@ Deno.serve(async (req) => {
     
     // Get authenticated user ID from JWT
     const userId = await getUserIdFromRequest(req);
+    if (!userId) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (
+      !Array.isArray(messages) ||
+      messages.some((m) =>
+        !m ||
+        (m.role !== "user" && m.role !== "assistant") ||
+        typeof m.content !== "string" ||
+        m.content.length === 0 ||
+        m.content.length > 8000
+      )
+    ) {
+      return new Response(JSON.stringify({ error: "Invalid messages" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (!LOVABLE_API_KEY) {
       return new Response(
@@ -193,7 +214,7 @@ MANDATORY rules:
 
     const aiMessages = [
       { role: "system", content: systemPrompt },
-      ...(messages || []).slice(-10),
+      ...messages.slice(-10).map((m) => ({ role: m.role, content: m.content })),
     ];
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {

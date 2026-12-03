@@ -299,3 +299,10 @@
 - [x] CARTÕES DE PISTA: arte h-14 → lg:h-24 (98 px provado) + chip de RECORDE REAL do save (praia 600 s → «10:00» · deserto 750 s → «12:30» · vulcão SEM recorde → SEM chip — nada inventa) — docs/REA-kart-garagem-v97.md §3.3.
 - [x] i18n: 2 chaves NOVAS ×6 (kart.garagem.stats · kart.stats.acel) + FURO PRÉ-V97 FECHADO: as 12 chaves kart.garagem.*/kart.stats.* que só existiam em en+pt desde a v65 chegam a pt-BR/es/fr/hi — 14 chaves 6/6 verificado, script idempotente (2.ª corrida 0 operações) — docs/REA-kart-garagem-v97.md §3.4.
 - [x] Prova: test-kart-v97.mjs NOVO **36/0 ×2 corridas consecutivas** (A barras ×12 com frações EXATAS e compra em vivo · B desktop ×3 · C kart ×4 · D pista ×4 · E mobile 390 ×4 · F i18n EN/PT vivos + ficheiro 6/6 · G zero pageerror) · REGRESSÃO 23 suítes verdes (kart 65/30/38/34/38 · desktop 74/85/89/90 42/46/37/38 · nav-v79 83 · retenção 78/83 38/39 · desbloqueios 38 · home 24 · som 58 · gfx 28 · auditoria 50 · batalha 30 · esport 44 · troféus 87/92/93 39/40/39 · esport-conta 63 · kart-ia 76/77 49/26 — v77 1.ª corrida 25/1 na linha de timing «bots APANHAM itens», re-corrida com v97: 26/0, classe de flake conhecida) · GATES: tsc -b 0 · tsc app 0 · build OK 4526 módulos (= v96, ZERO novos) · shots-v97 4 capturas non-blank + verificadas à vista · worklog v97 · docs/REA-kart-garagem-v97.md · roadmap v97
+
+## v98 — Correção dos 64 achados de segurança selecionados (2026-12-03)
+
+- [ ] Corrigir e validar somente os 64 `internal_id` explicitamente selecionados pelo utilizador; não alterar nem ignorar outros achados.
+- [x] Aguardar `ACTIVE_HEALTHY` no Lovable Cloud antes de aplicar migrações ou escritas.
+- [ ] Kart online: permitir entrada apenas a utilizadores com conta registada e sessão validada.
+- [ ] Executar verificações focadas e marcar como corrigidos apenas os achados cuja correção foi aplicada e comprovada.

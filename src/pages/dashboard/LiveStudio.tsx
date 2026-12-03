@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchScheduledLiveById, updateScheduledLive, fetchScheduledLiveRanking, buildScheduledLiveUrl, type ScheduledLive } from "@/lib/scheduledLives";
 import { listLiveLinks, addLiveLink, removeLiveLink, listPolls, createPoll, closePoll, listPollVotes, listAnnouncements, postAnnouncement, listChecklist, setChecklistItem, getStudioSummary, buildOverlayUrl, PLATFORM_META, type LiveLink, type LivePoll, type LiveAnnouncement, type ChecklistItem, type LivePlatform, type StudioSummary, type ChecklistPhase } from "@/lib/liveStudio";
 import { toast } from "sonner";
+import { csvCell } from "@/lib/csv";
 
 const sb: any = supabase;
 
@@ -411,7 +412,9 @@ const LiveStudio = () => {
             ))}
           </div>
           <button onClick={() => {
-            const csv = "rank,nome,ref_code,visits\n" + ranking.map((r, i) => `${i + 1},${r.display_name || ""},${r.ref_code},${r.visits}`).join("\n");
+            const csv = "rank,nome,ref_code,visits\n" + ranking
+              .map((r, i) => [i + 1, r.display_name || "", r.ref_code, r.visits].map(csvCell).join(","))
+              .join("\n");
             const blob = new Blob([csv], { type: "text/csv" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a"); a.href = url; a.download = `ranking-${live.slug}.csv`; a.click();

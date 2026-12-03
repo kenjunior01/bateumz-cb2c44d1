@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { csvCell } from "@/lib/csv";
 
 interface Participant {
   id: string;
@@ -106,7 +107,7 @@ export default function DashboardParticipants() {
   const [sending, setSending] = useState(false);
 
   const exportCSV = () => {
-    const esc = (v: string) => `"${String(v).replace(/"/g, '""')}`;
+    const esc = csvCell;
     const rows = filtered.map((p) => [esc(p.user_name), esc(p.raffle_title), p.ticket_number, p.status, p.payment_status, new Date(p.created_at).toLocaleDateString("pt-MZ")].join(","));
     const csv = ["Nome,Sorteio,Bilhete,Status,Pagamento,Data", ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv" });

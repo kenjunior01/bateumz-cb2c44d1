@@ -248,7 +248,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         emailRedirectTo: window.location.origin,
         data: {
           display_name: meta?.display_name || email,
-          role: meta?.role || "user",
+          role: meta?.role === "business" ? "business" : "user",
           company_name: meta?.company_name,
         },
       },

@@ -77,10 +77,16 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: 'Order already processed' }), { status: 409, headers: corsHeaders });
     }
 
-    // The order must have been created for this exact raffle
-    const orderReference = order?.purchase_units?.[0]?.reference_id;
-    if (orderReference && orderReference !== raffle_id) {
-      return new Response(JSON.stringify({ error: 'Order does not match this raffle' }), { status: 400, headers: corsHeaders });
+    // The order must have been created by this user for this exact raffle.
+    const purchaseUnits = order?.purchase_units;
+    if (
+      !orderRes.ok ||
+      !Array.isArray(purchaseUnits) ||
+      purchaseUnits.length !== 1 ||
+      purchaseUnits[0].reference_id !== raffle_id ||
+      purchaseUnits[0].custom_id !== userId
+    ) {
+      return new Response(JSON.stringify({ error: 'Order does not belong to this purchase' }), { status: 403, headers: corsHeaders });
     }
 
     // Server-authoritative: the amount PayPal approved must cover exactly this many tickets

@@ -52,6 +52,8 @@ export default function Community() {
   const [showPollCreator, setShowPollCreator] = useState(false);
   const [pollQuestion, setPollQuestion] = useState("");
   const [pollOptions, setPollOptions] = useState(["", ""]);
+  const [isMember, setIsMember] = useState<boolean | null>(null);
+  const [joining, setJoining] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const fetchMessages = async () => {
@@ -82,17 +84,58 @@ export default function Community() {
   };
 
   useEffect(() => {
+    let active = true;
+    setIsMember(null);
+    if (!user) {
+      setIsMember(false);
+      setMessages([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    supabase
+      .from("community_memberships")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) toast.error("Não foi possível verificar a sua adesão");
+        setIsMember(Boolean(data));
+        if (!data) {
+          setMessages([]);
+          setLoading(false);
+        }
+      });
+    return () => { active = false; };
+  }, [user]);
+
+  useEffect(() => {
+    if (!user || !isMember) return;
     fetchMessages();
     fetchMyLikes();
     const channel = supabase
-      .channel("community")
+      .channel(`community-${user.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "community_messages" }, () => fetchMessages())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user]);
+  }, [user, isMember]);
+
+  const handleJoin = async () => {
+    if (!user) return;
+    setJoining(true);
+    const { error } = await supabase.from("community_memberships").insert({ user_id: user.id });
+    setJoining(false);
+    if (error) {
+      toast.error("Não foi possível aderir à comunidade");
+      return;
+    }
+    setIsMember(true);
+    toast.success("Bem-vindo à comunidade!");
+  };
 
   const handleSend = async () => {
-    if (!user || !newMsg.trim()) return;
+    if (!user || !isMember || !newMsg.trim()) return;
     const { error } = await supabase.from("community_messages").insert({
       user_id: user.id, content: newMsg.trim(), message_type: msgType,
     } as any);
@@ -101,7 +144,7 @@ export default function Community() {
   };
 
   const handleSendPoll = async () => {
-    if (!user || !pollQuestion.trim()) return;
+    if (!user || !isMember || !pollQuestion.trim()) return;
     const validOptions = pollOptions.filter(o => o.trim());
     if (validOptions.length < 2) { toast.error("Adicione pelo menos 2 opções"); return; }
     const pollData = JSON.stringify({ question: pollQuestion.trim(), options: validOptions, votes: {} });
@@ -296,7 +339,7 @@ export default function Community() {
           ))}
         </div>
 
-        {user ? (
+        {user && isMember ? (
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -398,6 +441,19 @@ export default function Community() {
               </CardContent>
             </Card>
           </motion.div>
+        ) : user ? (
+          <Card className="glass mb-6 border-primary/20">
+            <CardContent className="p-5 text-center space-y-3">
+              <Users className="h-8 w-8 mx-auto text-primary" />
+              <div>
+                <p className="font-medium text-foreground">Aderir à comunidade Bateu</p>
+                <p className="text-sm text-muted-foreground mt-1">Aderir confirma que quer participar e ver as mensagens partilhadas pelos membros.</p>
+              </div>
+              <Button onClick={handleJoin} disabled={joining || isMember === null}>
+                {joining ? "A aderir..." : "Aderir e ver mensagens"}
+              </Button>
+            </CardContent>
+          </Card>
         ) : (
           <Card className="glass mb-6">
             <CardContent className="p-4 text-center text-sm text-muted-foreground">
@@ -406,7 +462,7 @@ export default function Community() {
           </Card>
         )}
 
-        {loading ? (
+        {user && !isMember ? null : loading ? (
           <div className="flex justify-center py-16"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>
         ) : filtered.length === 0 ? (
           <motion.div

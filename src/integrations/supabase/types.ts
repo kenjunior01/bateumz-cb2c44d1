@@ -396,6 +396,22 @@ export type Database = {
           },
         ]
       }
+      community_memberships: {
+        Row: {
+          joined_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          joined_at?: string
+          user_id: string
+        }
+        Update: {
+          joined_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       community_messages: {
         Row: {
           content: string

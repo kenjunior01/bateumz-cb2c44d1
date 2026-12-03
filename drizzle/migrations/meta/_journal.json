@@ -36,6 +36,13 @@
       "when": 1796262928569,
       "tag": "0004_close_remaining_selected_policy_gaps",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796263344151,
+      "tag": "0005_require_community_membership_for_messages",
+      "breakpoints": true
     }
   ]
 }

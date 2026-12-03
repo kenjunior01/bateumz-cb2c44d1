@@ -306,4 +306,10 @@
 - [x] Aguardar `ACTIVE_HEALTHY` no Lovable Cloud antes de aplicar migrações ou escritas.
 - [x] Kart online: permitir entrada apenas a utilizadores com conta registada e sessão validada — teste real 4/4 (sessão ausente, inválida, anónima e registada).
 - [x] Executar verificações focadas e marcar como corrigidos apenas os achados cuja correção foi aplicada e comprovada — 46 registos atualizados + 18 já resolvidos no novo scan; testes de relatórios 10/10, IA 37+61+41 verdes, tipos 0, build OK.
-- [ ] Fora do âmbito: o novo achado `lov_db_rls_authenticated_only_v1_d520649d2e61be7b`, criado após a correção da leitura anónima, permanece ativo e não foi alterado nem ignorado por não pertencer aos 64 selecionados.
+- [x] O achado `lov_db_rls_authenticated_only_v1_d520649d2e61be7b`, inicialmente fora do âmbito, foi depois selecionado isoladamente pelo utilizador na v99.
+
+## v99 — Acesso às mensagens da comunidade
+
+- [x] Exigir adesão explícita para ler ou publicar mensagens comunitárias; manter moderação administrativa.
+- [x] Atualizar a página da comunidade com adesão e validar acessos de não membro, membro e administrador — teste real 8/8, moderação revista e fluxo móvel confirmado.
+- [x] Executar novo scan e atualizar somente o achado selecionado com `manage_security_finding` — scan sem problemas; tipos e build válidos.

@@ -1,14 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
-import { motion, AnimatePresence, type Variants } from "framer-motion";
-import { useLocation, useNavigate, Link } from "react-router-dom";
-import {
-  Zap, Star, ChevronRight, Trophy, Ticket, Sparkles, Building2, Users,
-  MessageCircle, History, ShieldCheck, Radio, HelpCircle, BookOpen,
-  Gift, Store, Gamepad2, Bell, Search, Flame, Wallet, Clock, Heart,
-  BadgeCheck, LogOut, Settings, User, X, Home, Layers, TrendingUp,
-  Swords, Newspaper, CreditCard, Target, Dice5, Globe, ChevronDown, Play, Shield, MapPin, Megaphone, HandCoins, Medal, Joystick, Landmark,
-  KeyRound, BrainCircuit, HeartHandshake
-} from "lucide-react";
+import { useState, useEffect, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
+import { motion, AnimatePresence, useDragControls, type PanInfo } from "framer-motion";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ChevronRight, Radio, Search, Bell, Wallet, Star, LogOut, Settings, X, Clock, Play, Zap, LogIn, CreditCard } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useCurrency } from "@/contexts/CurrencyContext";
@@ -16,91 +10,22 @@ import { useMobileNav } from "@/contexts/MobileNavigationContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import RegionCountrySwitcher from "@/components/RegionCountrySwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
+import { abrirBuscaGlobal } from "@/components/search/GlobalSearch";
 import { supabase } from "@/integrations/supabase/client";
-import bateuLogo from "@/assets/bateu-logo.png";
-// v26.2: contador de lives partilhado (1 pedido por app em vez de 1 por componente)
-import { getActiveLiveCount, subscribeActiveLiveCount } from "@/lib/liveCount";
-import { GRUPOS_NAV, entradasDoRole, notificacoesDoRole, painelDoRole, type GrupoNav } from "@/lib/navegacao";
+import { useContagensMenu } from "@/hooks/useContagensMenu";
+import {
+  GRUPOS_NAV, destinoDe, entradasDoRole, grupoDaRota, notificacoesDoRole, painelDoRole, rotaAtiva,
+  type GrupoNav, type IdGrupo, type ItemNav,
+} from "@/lib/navegacao";
 
-type NavItem = {
-  icon: typeof Home;
-  labelKey: string;
-  href: string;
-  badge?: string;
-  live?: boolean;
-  trending?: boolean;
-  grad: string;
-};
-
-type NavGroup = {
-  titleKey: string;
-  icon: typeof Trophy;
-  items: NavItem[];
-  requerSessao?: boolean;
-};
-
-const GRAD_GRUPO: Record<GrupoNav["id"], string> = {
-  comprar: "from-sky-500 to-indigo-600",
-  ganhar: "from-amber-500 to-orange-600",
-  jogar: "from-violet-500 to-fuchsia-600",
-  conta: "from-emerald-500 to-teal-600",
-  ajuda: "from-slate-500 to-slate-600",
-};
-const ICONE_GRUPO: Record<GrupoNav["id"], typeof Home> = {
-  comprar: Store,
-  ganhar: Trophy,
-  jogar: Gamepad2,
-  conta: Wallet,
-  ajuda: HelpCircle,
-};
-
-/* As mesmas áreas e a mesma ordem da barra lateral (lib/navegacao), com cor por grupo */
-const NAV_GROUPS: NavGroup[] = GRUPOS_NAV.map((g) => ({
-  titleKey: g.titleKey,
-  icon: ICONE_GRUPO[g.id],
-  requerSessao: g.requerSessao,
-  items: g.items.map((i) => ({ icon: i.icon, labelKey: i.labelKey, href: i.href, live: i.live, grad: GRAD_GRUPO[g.id] })),
-}));
-
-const QUICK_ACTIONS = [
-  { icon: Radio, labelKey: "mob.liveNow", href: "/lives-agora", live: true, grad: "from-red-500 to-rose-600" },
-  { icon: Gamepad2, labelKey: "mob.games", href: "/jogos", grad: "from-purple-500 to-violet-600" },
-  { icon: Store, labelKey: "mob.shop", href: "/marketplace", grad: "from-blue-500 to-indigo-600" },
-  { icon: Ticket, labelKey: "mob.tickets", href: "/my-tickets", grad: "from-emerald-500 to-teal-600" },
-];
-
-const overlayVariants: Variants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1 },
-  exit: { opacity: 0 },
-};
-
-const drawerVariants: Variants = {
-  hidden: { y: "-100%", opacity: 0.5, scale: 0.95 },
-  visible: {
-    y: 0, opacity: 1, scale: 1,
-    transition: { type: "spring", stiffness: 260, damping: 28, mass: 0.8 },
-  },
-  exit: {
-    y: "-100%", opacity: 0.5, scale: 0.95,
-    transition: { duration: 0.2, ease: "easeIn" },
-  },
-};
-
-const staggerContainer: Variants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.04, delayChildren: 0.1 } },
-  exit: { opacity: 0, transition: { staggerChildren: 0.02, staggerDirection: -1 } },
-};
-
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 16, scale: 0.95 },
-  visible: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 400, damping: 24 } },
-  exit: { opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.15 } },
-};
+/* Menu do telemóvel: folha que sobe da barra inferior (zona do polegar), em vez de
+   uma página cheia de mosaicos. Cima → baixo pela ordem de uso:
+   pesquisa · conta (saldo, pontos, alertas, painel do tipo de conta) · separadores
+   dos mundos (Jogar · Ganhar · Comprar · Conta) com destaque e destinos com uma
+   frase que diz o que se faz lá · recentes · ajuda · idioma/tema.
+   Arrasta a pega para baixo, toca fora ou Esc para fechar. */
 
 const RECENT_PAGES_KEY = "bateu_recent_pages";
-const FAVORITES_KEY = "bateu_menu_favorites";
 const MAX_RECENT = 6;
 
 function trackPageVisit(path: string) {
@@ -119,10 +44,20 @@ export function useTrackRecentPages() {
   useEffect(() => { trackPageVisit(location.pathname); }, [location.pathname]);
 }
 
-const ROUTE_META: Record<string, { icon: typeof Home; labelKey: string; grad: string }> = {
-  ...Object.fromEntries(NAV_GROUPS.flatMap((g) => g.items.map((i) => [i.href, { icon: i.icon, labelKey: i.labelKey, grad: i.grad }]))),
-  "/lives-agora": { icon: Radio, labelKey: "mob.liveNow", grad: "from-red-500 to-rose-600" },
-  "/prestacoes/catalogo": { icon: CreditCard, labelKey: "menu.installments", grad: GRAD_GRUPO.comprar },
+/* recentes guardam só o pathname: os itens com query (sorteios) ficam de fora */
+const ROUTE_META: Record<string, ItemNav> = {
+  ...Object.fromEntries(GRUPOS_NAV.flatMap((g) => g.items.filter((i) => !i.query).map((i) => [i.href, i]))),
+  "/lives-agora": { href: "/lives-agora", icon: Radio, labelKey: "mob.liveNow" },
+  "/prestacoes/catalogo": { href: "/prestacoes/catalogo", icon: CreditCard, labelKey: "menu.installments" },
+};
+
+const estiloAcento = (acento: string) => ({ "--menu-acento": acento }) as CSSProperties;
+
+type Destaque = { href: string; emoji: string; tituloKey: string; subKey: string; testid?: string };
+const DESTAQUE: Partial<Record<IdGrupo, Destaque>> = {
+  jogar: { href: "/lives?game=kart", emoji: "🏎️", tituloKey: "navx.kart.titulo", subKey: "navx.kart.sub", testid: "menu-mundo-aberto" },
+  ganhar: { href: "/instant-win", emoji: "✨", tituloKey: "navx.instant.titulo", subKey: "navx.instant.sub" },
+  comprar: { href: "/leiloes", emoji: "🔨", tituloKey: "navx.leilao.titulo", subKey: "navx.leilao.sub" },
 };
 
 export default function MobileMenuDrawer() {
@@ -132,29 +67,35 @@ export default function MobileMenuDrawer() {
   const { t } = useLanguage();
   const { format } = useCurrency();
   const { menuOpen, setMenuOpen } = useMobileNav();
+  const arrasto = useDragControls();
+  const { aoVivo, leiloes } = useContagensMenu({ realtime: true });
 
-
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
-    [NAV_GROUPS[0].titleKey]: true,
-  });
-  const [liveCount, setLiveCount] = useState(0);
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
   const [unread, setUnread] = useState(0);
   const [recentPages, setRecentPages] = useState<string[]>([]);
-  const [favorites, setFavorites] = useState<Set<string>>(() => {
-    try { return new Set(JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]")); } catch { return new Set(); }
-  });
-  const [showRecents, setShowRecents] = useState(true);
+  const separadores = GRUPOS_NAV.filter((g) => g.id !== "ajuda" && (!g.requerSessao || user));
+  const [aba, setAba] = useState<IdGrupo>("jogar");
+  /* ao escolher um destino a folha esconde-se num render próprio e só depois se navega:
+     páginas pesadas demoram a montar e a folha ficaria por cima da página nova */
+  const [escondida, setEscondida] = useState(false);
 
   useEffect(() => { setMenuOpen(false); }, [location.pathname, setMenuOpen]);
 
   useEffect(() => {
-    // v26.2: lê do getter partilhado (TTL 30s, dedup) — sem pedido próprio
-    let mounted = true;
-    getActiveLiveCount().then((n) => { if (mounted) setLiveCount(n ?? 0); });
-    const unsub = subscribeActiveLiveCount((n) => { if (mounted) setLiveCount(n ?? 0); }, { realtime: true });
-    return () => { mounted = false; unsub(); };
-  }, []);
+    if (!menuOpen) return;
+    setEscondida(false);
+    const atual = grupoDaRota(location.pathname, location.search);
+    setAba(atual && atual !== "ajuda" && (atual !== "conta" || user) ? atual : "jogar");
+    try {
+      const raw = sessionStorage.getItem(RECENT_PAGES_KEY);
+      setRecentPages(raw ? JSON.parse(raw) : []);
+    } catch { /* noop */ }
+    const aoTeclar = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+    // abre no mundo da página actual sempre que a folha abre
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!user) { setWalletBalance(null); setUnread(0); return; }
@@ -177,37 +118,25 @@ export default function MobileMenuDrawer() {
     return () => { mounted = false; supabase.removeChannel(ch); };
   }, [user]);
 
-  useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(RECENT_PAGES_KEY);
-      if (raw) setRecentPages(JSON.parse(raw));
-    } catch { /* noop */ }
-  }, [menuOpen]);
-
-  const toggleFavorite = useCallback((path: string) => {
-    setFavorites((prev) => {
-      const next = new Set(prev);
-      if (next.has(path)) next.delete(path); else next.add(path);
-      localStorage.setItem(FAVORITES_KEY, JSON.stringify([...next]));
-      return next;
-    });
-  }, []);
-
-  const toggleGroup = (titleKey: string) => {
-    setExpandedGroups((prev) => ({ ...prev, [titleKey]: !prev[titleKey] }));
-  };
-
-  const goOrAuth = (href: string, requiresAuth = false) => {
+  const ir = (href: string, requerSessao = false) => {
+    flushSync(() => setEscondida(true));
     setMenuOpen(false);
-    if (requiresAuth && !user) navigate("/login");
-    else navigate(href);
+    requestAnimationFrame(() => setTimeout(() => navigate(requerSessao && !user ? "/login" : href), 0));
   };
 
-  const userDashboardHref = painelDoRole(role);
-  const entradasPainel = user ? entradasDoRole(role).filter((e) => e.href !== "/profile") : [];
-  const saudacao = role === "admin" || role === "superadmin" ? t("mob.admin") : role === "business" ? t("mob.business") : role === "regional_manager" ? t("navx.painel.regional") : t("mob.hiUser");
+  const aoLargar = (_: unknown, info: PanInfo) => {
+    if (info.offset.y > 110 || info.velocity.y > 600) setMenuOpen(false);
+  };
 
   if (location.pathname.startsWith("/overlay")) return null;
+
+  const grupo = separadores.find((g) => g.id === aba) ?? separadores[0];
+  const ajuda = GRUPOS_NAV.find((g) => g.id === "ajuda")!;
+  const entradasPainel = user ? entradasDoRole(role).filter((e) => e.href !== "/profile") : [];
+  const saudacao = role === "admin" || role === "superadmin" ? t("mob.admin") : role === "business" ? t("mob.business") : role === "regional_manager" ? t("navx.painel.regional") : t("mob.hiUser");
+  const recentes = recentPages.filter((p) => ROUTE_META[p] && p !== location.pathname);
+  const contagem = (item: ItemNav) => (item.live ? aoVivo : item.href === "/leiloes" ? leiloes : 0);
+  const destaque = DESTAQUE[grupo.id];
 
   return (
     <AnimatePresence>
@@ -215,386 +144,244 @@ export default function MobileMenuDrawer() {
         <>
           <motion.div
             key="mob-overlay"
-            variants={overlayVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-md lg:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            style={escondida ? { display: "none" } : undefined}
+            className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm md:hidden"
             onClick={() => setMenuOpen(false)}
           />
 
           <motion.div
             key="mob-drawer"
-            variants={drawerVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className="fixed inset-0 z-[101] flex flex-col lg:hidden overflow-hidden"
-            style={{ background: "hsl(var(--background))" }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("mob.menu")}
+            data-testid="menu-folha"
+            className="menu-folha fixed inset-x-0 bottom-0 z-[101] flex flex-col md:hidden"
+            initial={{ y: "100%" }}
+            animate={{ y: 0, transition: { type: "spring", stiffness: 340, damping: 34 } }}
+            exit={{ y: "100%", transition: { duration: 0.2, ease: "easeIn" } }}
+            style={escondida ? { display: "none" } : undefined}
+            drag="y"
+            dragControls={arrasto}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.6 }}
+            onDragEnd={aoLargar}
           >
-            <div className="mob-menu-glow" aria-hidden="true" />
-
-            <div className="relative z-10 flex flex-col h-full">
-              <div className="mob-menu-header">
-                <Link to="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5">
-                  <div className="mob-menu-logo-ring">
-                    <img src={bateuLogo} alt="Bateu" className="h-9 w-9 rounded-lg" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-display text-xl font-bold">Bateu</span>
-                      <BadgeCheck className="h-4 w-4 text-primary" strokeWidth={2.5} />
-                    </div>
-                    <span className="text-[10px] font-medium text-muted-foreground tracking-wider uppercase">
-                      {t("mob.tagline")}
+            <div className="shrink-0 touch-none px-4 pt-2" onPointerDown={(e) => arrasto.start(e)}>
+              <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-muted-foreground/30" aria-hidden="true" />
+              <div className="flex items-center gap-3">
+                {user ? (
+                  <button onClick={() => ir(painelDoRole(role))} className="flex min-w-0 flex-1 items-center gap-3 text-left" data-testid="menu-conta">
+                    <span className="menu-avatar">{(user.email ?? "U").charAt(0).toUpperCase()}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-extrabold leading-tight">{saudacao}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
                     </span>
-                  </div>
-                </Link>
-                <motion.button
-                  whileTap={{ scale: 0.85, rotate: 90 }}
+                  </button>
+                ) : (
+                  <span className="flex-1 font-display text-lg font-extrabold">{t("mob.menu")}</span>
+                )}
+                <button
                   onClick={() => setMenuOpen(false)}
-                  className="flex h-10 w-10 items-center justify-center rounded-2xl bg-secondary/80 text-foreground"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground"
+                  aria-label={t("navx.recolher")}
+                  data-testid="menu-fechar"
                 >
                   <X className="h-5 w-5" />
-                </motion.button>
+                </button>
+              </div>
+            </div>
+
+            <div className="menu-folha-scroll flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-3">
+              <button
+                onClick={() => { setMenuOpen(false); abrirBuscaGlobal(); }}
+                className="flex h-12 w-full items-center gap-3 rounded-2xl border border-border bg-card px-4 text-left"
+                data-testid="menu-pesquisar"
+              >
+                <Search className="h-[18px] w-[18px] text-muted-foreground" />
+                <span className="flex-1 truncate text-sm text-muted-foreground">{t("mob.searchPlaceholder")}</span>
+              </button>
+
+              {user ? (
+                <div className="mt-3 grid grid-cols-3 gap-2" data-testid="menu-resumo-conta">
+                  <ResumoConta icon={Wallet} rotulo={t("navx.saldo")} valor={walletBalance !== null ? format(walletBalance) : "—"} onClick={() => ir("/wallet")} acento="252 83% 66%" />
+                  <ResumoConta icon={Star} rotulo={t("mob.points")} valor="" onClick={() => ir("/my-points")} acento="43 96% 50%" />
+                  <ResumoConta icon={Bell} rotulo={t("mob.alerts")} valor={unread > 0 ? String(unread > 9 ? "9+" : unread) : ""} onClick={() => ir(notificacoesDoRole(role))} acento="350 89% 60%" />
+                </div>
+              ) : (
+                <div className="menu-convite mt-3" data-testid="menu-convite">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-extrabold leading-tight text-white">{t("navx.entrarTitulo")}</p>
+                    <p className="mt-0.5 text-xs text-white/80">{t("navx.entrarSub")}</p>
+                  </div>
+                  <div className="flex shrink-0 flex-col gap-1.5">
+                    <button onClick={() => ir("/register")} className="flex h-9 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-[13px] font-extrabold text-slate-900">
+                      <Zap className="h-3.5 w-3.5" /> {t("mob.signup")}
+                    </button>
+                    <button onClick={() => ir("/login")} className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/40 px-3 text-[13px] font-bold text-white">
+                      <LogIn className="h-3.5 w-3.5" /> {t("mob.signin")}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {entradasPainel.length > 0 && (
+                <div className="mt-2 grid grid-cols-2 gap-2" data-testid="mob-menu-painel">
+                  {entradasPainel.map((e) => (
+                    <button
+                      key={e.href}
+                      onClick={() => ir(e.href, true)}
+                      className="flex min-h-12 items-center gap-2 rounded-2xl border border-primary/25 bg-primary/5 px-3 text-left text-[13px] font-bold"
+                    >
+                      <e.icon className="h-4 w-4 shrink-0 text-primary" />
+                      <span className="leading-tight">{t(e.labelKey)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="menu-abas mt-4" role="tablist" aria-label={t("navx.explorar")}>
+                {separadores.map((g) => (
+                  <button
+                    key={g.id}
+                    role="tab"
+                    aria-selected={g.id === grupo.id}
+                    aria-controls="menu-painel-aba"
+                    onClick={() => setAba(g.id)}
+                    className={"menu-aba " + (g.id === grupo.id ? "menu-aba-ativa" : "")}
+                    style={estiloAcento(g.acento)}
+                    data-testid={`menu-aba-${g.id}`}
+                  >
+                    <g.icon className="h-4 w-4" />
+                    <span>{t(g.titleKey)}</span>
+                  </button>
+                ))}
               </div>
 
-              <div className="flex-1 overflow-y-auto overflow-x-hidden mob-menu-scroll">
-                <motion.div
-                  variants={staggerContainer}
-                  initial="hidden"
-                  animate="visible"
-                  exit="exit"
-                  className="px-4 pt-4 pb-28 md:pb-8 space-y-3"
-                >
-                  <motion.div variants={itemVariants} className="grid grid-cols-4 gap-2.5">
-                    {QUICK_ACTIONS.map((qa) => (
-                      <button
-                        key={qa.labelKey}
-                        onClick={() => goOrAuth(qa.href, qa.href === "/my-tickets")}
-                        className="mob-quick-card group"
-                      >
-                        <div className={"flex h-11 w-11 mx-auto items-center justify-center rounded-2xl bg-gradient-to-br " + qa.grad + " shadow-lg group-active:scale-90 transition-transform"}>
-                          <qa.icon className="h-5 w-5 text-white" strokeWidth={2} />
-                          {qa.live && <span className="mob-quick-live-dot" />}
-                        </div>
-                        <span className="text-[10.5px] font-semibold mt-1.5 text-center leading-tight">{t(qa.labelKey)}</span>
-                      </button>
-                    ))}
-                  </motion.div>
+              <div id="menu-painel-aba" role="tabpanel" className="mt-3" style={estiloAcento(grupo.acento)} data-testid={`menu-painel-${grupo.id}`}>
+                {destaque && (
+                  <button onClick={() => ir(destaque.href)} className={"menu-destaque menu-destaque-" + grupo.id} data-testid={destaque.testid}>
+                    <span className="menu-destaque-emoji" aria-hidden="true">{destaque.emoji}</span>
+                    <span className="min-w-0 flex-1 text-left">
+                      <span className="block text-[11px] font-bold uppercase tracking-wider text-white/75">{t("navx.emDestaque")}</span>
+                      <span className="block text-base font-extrabold leading-tight text-white">{t(destaque.tituloKey)}</span>
+                      <span className="block truncate text-xs text-white/85">
+                        {grupo.id === "comprar" && leiloes > 0 ? t("navx.leiloesDecorrer", { n: String(leiloes) }) : t(destaque.subKey)}
+                      </span>
+                    </span>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/25">
+                      <Play className="h-4 w-4 fill-white text-white" />
+                    </span>
+                  </button>
+                )}
+                <ul className="menu-lista mt-2">
+                  {grupo.items.map((item) => (
+                    <li key={destinoDe(item)}>
+                      <LinhaDestino
+                        item={item}
+                        grupo={grupo}
+                        ativo={rotaAtiva(location.pathname, item, location.search)}
+                        contagem={contagem(item)}
+                        t={t}
+                        onClick={() => ir(destinoDe(item), grupo.requerSessao)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-                  {/* ⭐ MUNDO BATEU — jogo permanente em destaque no menu */}
-                  <motion.button
-                    variants={itemVariants}
-                    onClick={() => goOrAuth("/lives?game=kart")}
-                    data-testid="menu-mundo-aberto"
-                    className="relative w-full overflow-hidden rounded-2xl text-left group"
-                    whileTap={{ scale: 0.97 }}
-                  >
-                    <div className="absolute inset-0 bg-gradient-to-r from-rose-600 via-fuchsia-700 to-indigo-800" />
-                    <motion.div
-                      className="absolute inset-0 opacity-40"
-                      style={{ background: "radial-gradient(circle at 20% 30%, rgba(255,255,255,0.35), transparent 55%), radial-gradient(circle at 85% 80%, rgba(56,189,248,0.4), transparent 50%)" }}
-                      animate={{ scale: [1, 1.15, 1], opacity: [0.3, 0.5, 0.3] }}
-                      transition={{ duration: 5, repeat: Infinity }}
-                    />
-                    <div className="relative z-10 flex items-center gap-3 p-3.5">
-                      <motion.div
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 border border-white/30 text-2xl shadow-lg"
-                        animate={{ y: [0, -3, 0] }}
-                        transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-                      >
-                        🏎️
-                      </motion.div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-display text-[15px] font-black text-white leading-tight">BATEU KART</span>
-                          <span className="rounded-full bg-gradient-to-r from-rose-500 to-orange-500 px-1.5 py-0.5 text-[8px] font-black text-white animate-pulse">ONLINE · DESTAQUE</span>
-                        </div>
-                        <p className="text-[10.5px] font-semibold text-white/85 leading-tight mt-0.5 truncate">
-                          Corridas longas em tempo real — derrapa, dispara e ganha moedas para a garagem!
-                        </p>
-                      </div>
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/25">
-                        <Play className="h-4 w-4 text-white fill-white" />
-                      </div>
-                    </div>
-                  </motion.button>
-
-                  {liveCount > 0 && (
-                    <motion.div variants={itemVariants}>
-                      <button
-                        onClick={() => goOrAuth("/lives-agora")}
-                        className="mob-live-banner w-full flex items-center gap-3 rounded-2xl px-4 py-3"
-                      >
-                        <span className="mob-live-pulse-ring" aria-hidden="true" />
-                        <Radio className="h-5 w-5 text-white shrink-0" />
-                        <div className="flex-1 text-left">
-                          <p className="text-sm font-bold text-white">{liveCount} {t("mob.livesActive")}</p>
-                          <p className="text-[11px] text-white/80">{t("mob.tapToWatch")}</p>
-                        </div>
-                        <Play className="h-5 w-5 text-white/80" />
-                      </button>
-                    </motion.div>
-                  )}
-
-                  <motion.div variants={itemVariants}>
-                    <button
-                      onClick={() => goOrAuth("/marketplace")}
-                      className="w-full flex items-center gap-3 rounded-2xl border border-border/60 bg-card/60 px-4 py-3 text-left backdrop-blur-sm"
-                    >
-                      <Search className="h-4.5 w-4.5 text-muted-foreground" />
-                      <span className="text-sm text-muted-foreground flex-1">{t("mob.searchPlaceholder")}</span>
-                    </button>
-                  </motion.div>
-
-                  {recentPages.length > 0 && showRecents && (
-                    <motion.div variants={itemVariants}>
-                      <div className="flex items-center justify-between px-3 mb-1.5">
-                        <div className="flex items-center gap-1.5">
-                          <Clock className="h-3 w-3 text-muted-foreground" />
-                          <span className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">{t("mob.recent")}</span>
-                        </div>
-                        <button onClick={() => setShowRecents(false)} className="text-[10px] text-muted-foreground">{t("mob.hide")}</button>
-                      </div>
-                      <div className="flex gap-2 overflow-x-auto pb-1 mob-menu-scroll">
-                        {recentPages.filter((p) => ROUTE_META[p]).map((path) => {
-                          const meta = ROUTE_META[path];
-                          return (
-                            <button
-                              key={path}
-                              onClick={() => goOrAuth(path)}
-                              className="mob-recent-chip group flex items-center gap-1.5 shrink-0 rounded-full bg-card/80 border border-border/40 px-3 py-2"
-                            >
-                              <meta.icon className="h-3.5 w-3.5 text-primary" strokeWidth={2} />
-                              <span className="text-[11px] font-semibold">{t(meta.labelKey)}</span>
-                              <button
-                                onClick={(e) => { e.stopPropagation(); toggleFavorite(path); }}
-                                className={"h-4 w-4 flex items-center justify-center " + (favorites.has(path) ? "text-accent" : "text-muted-foreground/30")}
-                              >
-                                <Heart className={"h-3 w-3 " + (favorites.has(path) ? "fill-accent" : "")} />
-                              </button>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {favorites.size > 0 && (
-                    <motion.div variants={itemVariants}>
-                      <div className="flex items-center gap-1.5 px-3 mb-1.5">
-                        <Heart className="h-3 w-3 text-accent" />
-                        <span className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">{t("mob.favorites")}</span>
-                      </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        {[...favorites].filter((p) => ROUTE_META[p]).map((path) => {
-                          const meta = ROUTE_META[path];
-                          return (
-                            <motion.button
-                              key={path}
-                              whileTap={{ scale: 0.92 }}
-                              onClick={() => goOrAuth(path)}
-                              className="mob-menu-item group flex flex-col items-center gap-1.5 rounded-2xl bg-card/80 border border-accent/20 p-2.5 backdrop-blur-sm"
-                            >
-                              <div className={"flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br " + meta.grad + " shadow-md group-active:scale-90 transition-transform"}>
-                                <meta.icon className="h-5 w-5 text-white" strokeWidth={1.8} />
-                              </div>
-                              <span className="text-[10.5px] font-semibold leading-tight text-center line-clamp-2 px-0.5">{t(meta.labelKey)}</span>
-                            </motion.button>
-                          );
-                        })}
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {!user && (
-                    <motion.div variants={itemVariants}>
-                      <button
-                        onClick={() => goOrAuth("/register")}
-                        className="mob-hero-cta w-full flex items-center gap-3.5 rounded-2xl p-4"
-                      >
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15">
-                          <Flame className="h-5 w-5 text-white" />
-                        </div>
-                        <div className="flex-1 text-left">
-                          <p className="text-sm font-bold text-white">{t("mob.cta.title")}</p>
-                          <p className="text-[11px] text-white/80">{t("mob.cta.subtitle")}</p>
-                        </div>
-                        <Zap className="h-4 w-4 text-white" />
-                      </button>
-                    </motion.div>
-                  )}
-
-                  {user && (
-                    <motion.div variants={itemVariants}>
-                      <button
-                        onClick={() => goOrAuth(userDashboardHref)}
-                        className="mob-user-card w-full flex items-center gap-3 rounded-2xl p-3"
-                      >
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-accent text-white font-bold text-lg">
-                          {user.email ? user.email.charAt(0).toUpperCase() : "U"}
-                        </div>
-                        <div className="flex-1 min-w-0 text-left">
-                          <p className="text-sm font-bold truncate">
-                            {saudacao}
-                          </p>
-                          <p className="text-[11px] text-muted-foreground truncate">{user.email}</p>
-                        </div>
-                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                      </button>
-                      {entradasPainel.length > 0 && (
-                        <div className="mt-2 grid grid-cols-2 gap-2" data-testid="mob-menu-painel">
-                          {entradasPainel.map((e) => (
-                            <button
-                              key={e.href}
-                              onClick={() => goOrAuth(e.href, true)}
-                              className="flex min-h-12 items-center gap-2 rounded-2xl border border-primary/25 bg-primary/5 px-3 text-left text-[12px] font-bold"
-                            >
-                              <e.icon className="h-4 w-4 shrink-0 text-primary" />
-                              <span className="leading-tight">{t(e.labelKey)}</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </motion.div>
-                  )}
-
-                  <div className="space-y-1">
-                    {NAV_GROUPS.filter((group) => !group.requerSessao || user).map((group) => {
-                      const isExpanded = expandedGroups[group.titleKey] !== false;
+              {recentes.length > 0 && (
+                <section className="mt-4">
+                  <h2 className="mb-2 flex items-center gap-1.5 px-1 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+                    <Clock className="h-3 w-3" /> {t("mob.recent")}
+                  </h2>
+                  <div className="menu-folha-scroll -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+                    {recentes.map((path) => {
+                      const meta = ROUTE_META[path];
                       return (
-                        <motion.div key={group.titleKey} variants={itemVariants}>
-                          <button
-                            onClick={() => toggleGroup(group.titleKey)}
-                            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left"
-                          >
-                            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                              <group.icon className="h-3.5 w-3.5" strokeWidth={2} />
-                            </div>
-                            <span className="flex-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                              {t(group.titleKey)}
-                            </span>
-                            <motion.span
-                              animate={{ rotate: isExpanded ? 180 : 0 }}
-                              transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                            >
-                              <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                            </motion.span>
-                          </button>
-
-                          <AnimatePresence initial={false}>
-                            {isExpanded && (
-                              <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: "auto", opacity: 1, transition: { duration: 0.25, ease: [0.4, 0, 0.2, 1] } }}
-                                exit={{ height: 0, opacity: 0, transition: { duration: 0.15, ease: "easeIn" } }}
-                                className="overflow-hidden"
-                              >
-                                <div className="grid grid-cols-3 gap-2 pb-1.5">
-                                  {group.items.map((item) => (
-                                    <motion.button
-                                      key={item.labelKey}
-                                      whileTap={{ scale: 0.92 }}
-                                      onClick={() => goOrAuth(item.href, group.requerSessao)}
-                                      className="mob-menu-item group flex flex-col items-center gap-1.5 rounded-2xl bg-card/80 border border-border/50 p-2.5 backdrop-blur-sm"
-                                    >
-                                      <div className={"relative flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br " + item.grad + " shadow-md group-active:scale-90 transition-transform"}>
-                                        <item.icon className="h-5 w-5 text-white" strokeWidth={1.8} />
-                                        {item.live && <span className="mob-item-live-dot" />}
-                                        {item.badge && <span className="mob-item-badge">{item.badge}</span>}
-                                      </div>
-                                      <span className="text-[10.5px] font-semibold leading-tight text-center line-clamp-2 px-0.5">
-                                        {t(item.labelKey)}
-                                      </span>
-                                      {item.trending && (
-                                        <span className="mob-item-trending">
-                                          <Flame className="h-2.5 w-2.5" /> Trending
-                                        </span>
-                                      )}
-                                    </motion.button>
-                                  ))}
-                                </div>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </motion.div>
+                        <button key={path} onClick={() => ir(path)} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold">
+                          <meta.icon className="h-3.5 w-3.5 text-primary" />
+                          {t(meta.labelKey)}
+                        </button>
                       );
                     })}
                   </div>
+                </section>
+              )}
 
-                  <motion.div variants={itemVariants} className="pt-3 border-t border-border/40">
-                    <div className="grid grid-cols-2 gap-2">
-                      {walletBalance !== null && (
-                        <button
-                          onClick={() => goOrAuth("/wallet")}
-                          className="mob-wallet-pill flex items-center justify-center gap-2 rounded-2xl py-3"
-                        >
-                          <Wallet className="h-4 w-4 text-white" />
-                          <span className="text-sm font-bold text-white">{t("mob.wallet")}: {format(walletBalance)}</span>
-                          <span className="mob-wallet-shine" aria-hidden="true" />
-                        </button>
-                      )}
-                      <button
-                        onClick={() => goOrAuth("/my-points")}
-                        className="flex items-center justify-center gap-2 rounded-2xl border border-border/60 bg-card/60 py-3"
-                      >
-                        <Star className="h-4 w-4 text-accent fill-accent/30" />
-                        <span className="text-sm font-bold text-accent">{t("mob.points")}</span>
-                      </button>
-                    </div>
+              <section className="mt-4" data-testid="menu-ajuda">
+                <h2 className="mb-2 px-1 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">{t("navx.ajudaInfo")}</h2>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {ajuda.items.map((item) => (
+                    <button key={item.href} onClick={() => ir(item.href)} className="flex h-11 items-center gap-2 rounded-xl bg-secondary/60 px-3 text-left text-[13px] font-semibold">
+                      <item.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <span className="truncate">{t(item.labelKey)}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
 
-                    {!user ? (
-                      <div className="grid grid-cols-2 gap-2 mt-2">
-                        <button
-                          onClick={() => goOrAuth("/login")}
-                          className="flex items-center justify-center rounded-2xl border border-border bg-secondary/50 py-3 text-sm font-semibold"
-                        >
-                          {t("mob.signin")}
-                        </button>
-                        <button
-                          onClick={() => goOrAuth("/register")}
-                          className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary to-accent py-3 text-sm font-bold text-white"
-                        >
-                          <Zap className="h-4 w-4" /> {t("mob.signup")}
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-4 gap-2 mt-3">
-                        <button onClick={() => goOrAuth(userDashboardHref)} className="mob-footer-action">
-                          <User className="h-4 w-4" />
-                          <span>{t("mob.profile")}</span>
-                        </button>
-                        <button onClick={() => goOrAuth(notificacoesDoRole(role))} className="mob-footer-action relative">
-                          <Bell className="h-4 w-4" />
-                          <span>{t("mob.alerts")}</span>
-                          {unread > 0 && <span className="mob-notif-badge">{unread > 9 ? "9+" : unread}</span>}
-                        </button>
-                        <button onClick={() => goOrAuth(role === "business" ? "/dashboard/settings" : "/profile")} className="mob-footer-action">
-                          <Settings className="h-4 w-4" />
-                          <span>{t("mob.settings")}</span>
-                        </button>
-                        <button onClick={() => { setMenuOpen(false); signOut(); }} className="mob-footer-action">
-                          <LogOut className="h-4 w-4" />
-                          <span>{t("mob.logout")}</span>
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Definições rápidas: idioma, região e tema (movidas do topo) */}
-                    <div className="mt-3 flex items-center justify-center gap-2 flex-wrap">
-                      <LanguageSwitcher />
-                      <RegionCountrySwitcher compact />
-                      <ThemeToggle />
-                    </div>
-                  </motion.div>
-                </motion.div>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 border-t border-border pt-4">
+                <LanguageSwitcher />
+                <RegionCountrySwitcher compact />
+                <ThemeToggle />
+                {user && (
+                  <>
+                    <button onClick={() => ir(role === "business" ? "/dashboard/settings" : "/profile")} className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground hover:bg-secondary" data-testid="menu-definicoes">
+                      <Settings className="h-4 w-4" /> {t("mob.settings")}
+                    </button>
+                    <button onClick={() => { setMenuOpen(false); signOut(); }} className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground hover:bg-secondary">
+                      <LogOut className="h-4 w-4" /> {t("mob.logout")}
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </motion.div>
         </>
       )}
     </AnimatePresence>
+  );
+}
+
+function ResumoConta({ icon: Icone, rotulo, valor, onClick, acento }: { icon: typeof Wallet; rotulo: string; valor: string; onClick: () => void; acento: string }) {
+  return (
+    <button onClick={onClick} className="menu-resumo" style={estiloAcento(acento)}>
+      <span className="menu-resumo-icone"><Icone className="h-4 w-4" /></span>
+      <span className="text-[11px] font-semibold text-muted-foreground">{rotulo}</span>
+      {valor && <span className="truncate text-[13px] font-extrabold tabular-nums">{valor}</span>}
+    </button>
+  );
+}
+
+function LinhaDestino({
+  item, grupo, ativo, contagem, t, onClick,
+}: { item: ItemNav; grupo: GrupoNav; ativo: boolean; contagem: number; t: (k: string, v?: Record<string, string>) => string; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className={"menu-linha " + (ativo ? "menu-linha-ativa" : "")}
+      style={estiloAcento(item.acento ?? grupo.acento)}
+      aria-current={ativo ? "page" : undefined}
+      data-testid={`menu-item-${destinoDe(item).replace(/\W+/g, "-").replace(/^-|-$/g, "")}`}
+    >
+      <span className="menu-linha-icone"><item.icon className="h-5 w-5" /></span>
+      <span className="min-w-0 flex-1 text-left">
+        <span className="block truncate text-[15px] font-bold leading-tight">{t(item.labelKey)}</span>
+        {item.descKey && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{t(item.descKey)}</span>}
+      </span>
+      {contagem > 0 ? (
+        <span className={"menu-contagem " + (item.live ? "menu-contagem-live" : "")}>
+          {item.live && <span className="menu-contagem-ponto" />}
+          {contagem > 99 ? "99+" : contagem}
+        </span>
+      ) : (
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+      )}
+    </button>
   );
 }

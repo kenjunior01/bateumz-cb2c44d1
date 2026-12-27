@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DESTINOS_RAIL, GRUPOS_NAV, entradasDoRole, notificacoesDoRole, painelDoRole, rotaAtiva, semNavGlobal } from "@/lib/navegacao";
+import { DESTINOS_RAIL, GRUPOS_NAV, MUNDOS, destinoDe, entradasDoRole, grupoDaRota, notificacoesDoRole, painelDoRole, rotaAtiva, semNavGlobal } from "@/lib/navegacao";
 
 describe("navegação partilhada", () => {
   it("leva cada tipo de conta ao painel que o ProtectedRoute aceita", () => {
@@ -32,7 +32,9 @@ describe("navegação partilhada", () => {
     for (const area of ["/marketplace", "/leiloes", "/prestacoes", "/alienacao", "/concursos", "/instant-win", "/jogos", "/lives", "/tournaments", "/esports", "/ligas", "/desporto", "/wallet", "/suporte"]) {
       expect(hrefs).toContain(area);
     }
-    expect(new Set(hrefs).size).toBe(hrefs.length);
+    const destinos = GRUPOS_NAV.flatMap((g) => g.items.map(destinoDe));
+    expect(destinos).toContain("/marketplace?tab=raffles");
+    expect(new Set(destinos).size).toBe(destinos.length);
     expect(DESTINOS_RAIL.length).toBeLessThanOrEqual(7);
   });
 
@@ -43,6 +45,34 @@ describe("navegação partilhada", () => {
     expect(rotaAtiva("/", DESTINOS_RAIL[0])).toBe(true);
     expect(rotaAtiva("/jogos", DESTINOS_RAIL[0])).toBe(false);
     expect(rotaAtiva("/lives-agora", { href: "/lives" })).toBe(false);
+  });
+
+  it("sorteios e mercado partilham a rota sem acenderem os dois", () => {
+    const todos = GRUPOS_NAV.flatMap((g) => g.items);
+    const sorteios = todos.find((i) => i.query === "tab=raffles")!;
+    const mercado = todos.find((i) => i.href === "/marketplace" && !i.query)!;
+    expect(rotaAtiva("/marketplace", sorteios, "?tab=raffles")).toBe(true);
+    expect(rotaAtiva("/marketplace", mercado, "?tab=raffles")).toBe(false);
+    expect(rotaAtiva("/marketplace", sorteios, "")).toBe(false);
+    expect(rotaAtiva("/marketplace", mercado, "")).toBe(true);
+    const activos = (search: string) => todos.filter((i) => rotaAtiva("/marketplace", i, search)).length;
+    expect(activos("")).toBe(1);
+    expect(activos("?tab=raffles")).toBe(1);
+  });
+
+  it("abre o mundo da página actual", () => {
+    expect(grupoDaRota("/esports/brackets")).toBe("jogar");
+    expect(grupoDaRota("/marketplace", "?tab=raffles")).toBe("ganhar");
+    expect(grupoDaRota("/leiloes/x")).toBe("comprar");
+    expect(grupoDaRota("/wallet")).toBe("conta");
+    expect(grupoDaRota("/")).toBeNull();
+    expect(MUNDOS.map((m) => m.id)).toEqual(["jogar", "ganhar", "comprar"]);
+  });
+
+  it("cada destino dos mundos e da conta tem descrição curta", () => {
+    for (const g of GRUPOS_NAV.filter((g) => g.id !== "ajuda")) {
+      for (const i of g.items) expect(i.descKey, i.href).toMatch(/^navd\./);
+    }
   });
 
   it("esconde as barras globais só onde há navegação própria", () => {

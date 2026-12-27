@@ -113,15 +113,20 @@ Deno.serve(async (req) => {
       const serverSeed = randomSeedHex();
       const serverSeedHash = await sha256Hex(serverSeed);
       const clientSeed = `bateu:${raffle.id}`;
-      // Um compromisso anterior não usado (sorteio que não chegou a coroar) ocupa o nonce 0.
-      const { data: lastCommit } = await supabase
+      // Um compromisso já publicado (sorteio ao vivo em curso, ou uma corrida anterior que não chegou
+      // a coroar) pertence a esse sorteio: o automático não sorteia por cima. Um compromisso aberto e
+      // sem resultados pode ser terminado pelo sorteio ao vivo (raffle-draw).
+      const { data: existingCommit, error: existingErr } = await supabase
         .from("raffle_draw_commits")
-        .select("nonce")
+        .select("id")
         .eq("raffle_id", raffle.id)
-        .order("nonce", { ascending: false })
         .limit(1)
         .maybeSingle();
-      const nonce = lastCommit ? lastCommit.nonce + 1 : 0;
+      if (existingErr || existingCommit) {
+        results.push({ raffle_id: raffle.id, status: "draw_in_progress", error: existingErr?.message });
+        continue;
+      }
+      const nonce = 0;
       await supabase.from("raffle_draw_seeds").insert({ commit_hash: serverSeedHash, server_seed: serverSeed });
       const { data: commit, error: commitErr } = await supabase
         .from("raffle_draw_commits")

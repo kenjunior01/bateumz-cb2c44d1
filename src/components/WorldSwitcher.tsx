@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Swords, Crown, Gamepad2, X, ChevronRight, Sparkles, Zap } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useDevice } from '@/hooks/use-mobile';
 
 const WORLDS = [
   {
@@ -60,9 +61,11 @@ export default function WorldSwitcher() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useLanguage();
+  const device = useDevice();
 
-  // Hide on auth/admin pages
-  const isHidden = HIDDEN_PATHS.some(p => location.pathname.startsWith(p));
+  // Hide on auth/admin pages, and on compact screens where the barra inferior
+  // and the nav da área already cobrem a troca de mundo.
+  const isHidden = device !== 'desktop' || HIDDEN_PATHS.some(p => location.pathname.startsWith(p));
 
   useEffect(() => {
     const path = location.pathname;

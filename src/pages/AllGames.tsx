@@ -157,7 +157,7 @@ const AllGames = () => {
         />
         <div className="hero-bottom-fade" />
 
-        <div className="relative z-10 container mx-auto px-4 py-7 md:py-14">
+        <div className="relative z-10 container mx-auto px-4 py-4 md:py-10 lg:py-14">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.1 }} className="max-w-2xl">
             <motion.div
               className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-4"
@@ -173,7 +173,7 @@ const AllGames = () => {
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black font-display tracking-tight mb-2 md:mb-3 jogos-glow-green">
               <ShimmerText colors={['#2ea043', '#58a6ff', '#f78166', '#2ea043']} speed={5}>Jogos Clássicos</ShimmerText>
             </h1>
-            <p className="text-base mb-6 max-w-xl" style={{ color: '#7d8590' }}>
+            <p className="mb-4 max-w-xl text-sm md:mb-6 md:text-base" style={{ color: '#7d8590' }}>
               Os clássicos famosos de qualquer dispositivo — Bounce, Guerra Espacial, Flappy Bird, Xadrez, Damas — e o nosso MUNDO BATEU. Grátis, direto no navegador!
             </p>
 

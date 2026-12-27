@@ -189,7 +189,7 @@ export default function EsportsLayout() {
             </div>
             {HAS_LIVE_CHAMPIONSHIPS && (
               <motion.div
-                className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-md"
+                className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-md"
                 style={{
                   background: 'rgba(255, 70, 85, 0.08)',
                   border: '1px solid rgba(255, 70, 85, 0.2)',

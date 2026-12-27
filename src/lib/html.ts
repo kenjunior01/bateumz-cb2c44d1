@@ -23,8 +23,10 @@ export const sanitizeCss = (css: unknown): string =>
     .replace(/expression\s*\(/gi, "")
     .replace(/javascript\s*:/gi, "")
     .replace(/@import/gi, "")
+    .replace(/@charset/gi, "")
     .replace(/behavior\s*:/gi, "")
-    .replace(/-moz-binding/gi, "");
+    .replace(/-moz-binding/gi, "")
+    .replace(/url\s*\(\s*['"]?\s*javascript/gi, "url(");
 
 const IFRAME_SRC_OK =
   /^https:\/\/(www\.)?(youtube\.com|youtube-nocookie\.com|player\.vimeo\.com)\//i;

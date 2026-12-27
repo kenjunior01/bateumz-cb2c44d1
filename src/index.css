@@ -6269,6 +6269,8 @@ html[data-contraste="alto"] :where(a, button, summary, [tabindex]):focus-visible
 
 .area-mercado {
   --area-bg: #070b12;
+  --area-text: #f8fafc;
+  --area-text-muted: #94a3b8;
   --area-accent: #22d3ee;
   background:
     radial-gradient(900px 420px at 12% -10%, rgba(34, 211, 238, 0.12), transparent 60%),

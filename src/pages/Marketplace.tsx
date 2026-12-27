@@ -263,7 +263,7 @@ export default function Marketplace() {
     <div className="area-mercado min-h-screen text-white">
       {/* ═══ cabeçalho do mercado ═══ */}
       <header className="border-b border-white/10 bg-gradient-to-b from-zinc-900/80 to-transparent">
-        <div className="mx-auto max-w-6xl px-4 pb-4 pt-5 md:pt-8">
+        <div className="mx-auto max-w-6xl px-4 pb-3 pt-3 md:pb-4 md:pt-8">
           <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
             <div className="mb-1 flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-cyan-400" />
@@ -272,7 +272,7 @@ export default function Marketplace() {
             <h1 className="text-2xl font-black tracking-tight text-white md:text-4xl lg:text-5xl">
               Um mercado. <span className="bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-amber-400 bg-clip-text text-transparent">Tudo dentro.</span>
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-zinc-400">
+            <p className="mt-1 hidden max-w-2xl text-sm text-zinc-400 sm:block">
               Leilões ao vivo, produtos em prestações, alienação, sorteios premium e jogos — com busca instantânea, flash deals reais e vendedores verificados.
             </p>
             <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold">
@@ -348,8 +348,8 @@ export default function Marketplace() {
             data-testid="market-hero"
           >
             <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/15 via-fuchsia-500/10 to-amber-500/10" />
-            <div className="relative flex flex-col gap-4 p-5 md:flex-row md:items-center md:gap-8 md:p-8">
-              <div className="grid h-40 w-full shrink-0 place-items-center overflow-hidden rounded-2xl bg-black/30 text-7xl md:h-44 md:w-64">
+            <div className="relative flex flex-col gap-3 p-4 md:flex-row md:items-center md:gap-8 md:p-8">
+              <div className="grid h-24 w-full shrink-0 place-items-center overflow-hidden rounded-2xl bg-black/30 text-5xl sm:h-32 md:h-44 md:w-64 md:text-7xl">
                 {hero.image ? (
                   <img src={hero.image} alt={hero.title} className="h-full w-full object-cover" loading="lazy" />
                 ) : (

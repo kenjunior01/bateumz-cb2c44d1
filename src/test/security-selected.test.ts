@@ -28,10 +28,11 @@ describe("selected report security fixes", () => {
   });
 
   it("strips CSS that would break out of a style tag", () => {
-    const cleaned = sanitizeCss('body{color:red}</style><script>alert(1)</script>@import url("https://evil.test/x.css");');
+    const cleaned = sanitizeCss('body{color:red}</style><script>alert(1)</script>@import url("https://evil.test/x.css"); background:url(javascript:alert(1));');
     expect(cleaned.toLowerCase()).not.toContain("</style");
     expect(cleaned.toLowerCase()).not.toContain("<script");
     expect(cleaned.toLowerCase()).not.toContain("@import");
+    expect(cleaned.toLowerCase()).not.toContain("javascript");
     expect(cleaned).toContain("body{color:red}");
   });
 

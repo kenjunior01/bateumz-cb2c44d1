@@ -30,7 +30,7 @@ export const GRUPOS_NAV: GrupoNav[] = [
       { href: "/leiloes", labelKey: "navx.leiloes", icon: Gavel },
       { href: "/prestacoes", labelKey: "menu.installments", icon: CreditCard },
       { href: "/alienacao", labelKey: "navx.alienacao", icon: KeyRound },
-      { href: "/empresas", labelKey: "menu.directory", icon: Building2, tambem: ["/negocios"] },
+      { href: "/empresas", labelKey: "menu.directory", icon: Building2 },
     ],
   },
   {

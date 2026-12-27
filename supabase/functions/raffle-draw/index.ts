@@ -42,7 +42,9 @@ type SavedResult = { commit_id: string; winner_participant_id: string; winner_us
 
 // Coroa os vencedores de resultados já gravados e conclui o sorteio. Idempotente:
 // repetida depois de uma falha a meio, só grava o que ainda faltar.
-async function finishFromResults(supabaseAdmin: any, raffleId: string, title: string, results: SavedResult[]) {
+async function finishFromResults(supabaseAdmin: any, raffleId: string, title: string, allResults: SavedResult[]) {
+  // Uma repetição do mesmo reveal pode gravar o mesmo vencedor duas vezes; conta-o uma só vez.
+  const results = [...new Map(allResults.map((r) => [r.winner_participant_id, r])).values()];
   for (const r of results) {
     const { error } = await supabaseAdmin
       .from("participants")
@@ -154,11 +156,13 @@ Deno.serve(async (req) => {
         winner: { id: results[0].winner_participant_id, ticket_number: results[0].winner_ticket, user_id: results[0].winner_user_id },
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
-    const [{ count: winnersSoFar }, { count: revealedSoFar }] = await Promise.all([
-      supabaseAdmin.from("participants").select("id", { count: "exact", head: true }).eq("raffle_id", raffleId).eq("status", "winner"),
-      supabaseAdmin.from("raffle_draw_commits").select("id", { count: "exact", head: true }).eq("raffle_id", raffleId).eq("status", "revealed"),
-    ]);
-    if ((winnersSoFar ?? 0) > 0 || (revealedSoFar ?? 0) > 0) {
+    const { count: winnersSoFar } = await supabaseAdmin
+      .from("participants")
+      .select("id", { count: "exact", head: true })
+      .eq("raffle_id", raffleId)
+      .eq("status", "winner");
+    // Um compromisso revelado sem resultados é um reveal interrompido: o reveal volta a usá-lo.
+    if ((winnersSoFar ?? 0) > 0) {
       return new Response(JSON.stringify({ error: "Este sorteio já foi apurado" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
@@ -183,7 +187,7 @@ Deno.serve(async (req) => {
         .order("nonce", { ascending: false })
         .limit(1)
         .maybeSingle();
-      if (existing && existing.status === "committed") {
+      if (existing && (existing.status === "committed" || existing.status === "revealed")) {
         return new Response(JSON.stringify({ ok: true, commit: existing, reused: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
@@ -211,7 +215,7 @@ Deno.serve(async (req) => {
       .from("raffle_draw_commits")
       .select("*")
       .eq("raffle_id", raffleId)
-      .eq("status", "committed")
+      .in("status", ["committed", "revealed"])
       .order("nonce", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -242,16 +246,20 @@ Deno.serve(async (req) => {
 
     // ── Registar resultado
     const formula = `index = BigInt("0x" + HMAC-SHA256(server_seed, "${commit.client_seed}:${commit.nonce}").slice(0, 13)) mod ${participants.length}`;
-    // Fecha o compromisso antes de gravar: dois "reveal" em simultâneo não geram dois vencedores.
-    const { data: closed, error: closeErr } = await supabaseAdmin
-      .from("raffle_draw_commits")
-      .update({ status: "revealed", revealed_at: new Date().toISOString() })
-      .eq("id", commit.id)
-      .eq("status", "committed")
-      .select("id");
-    if (closeErr) throw closeErr;
-    if (!closed || closed.length === 0) {
-      return new Response(JSON.stringify({ error: "Este sorteio já foi apurado" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    // Fecha o compromisso antes de gravar e nunca o reabre. Um compromisso já revelado sem
+    // resultados (reveal interrompido) é retomado: o seed nunca saiu do servidor e o apuramento é
+    // determinístico, por isso uma repetição dá o mesmo vencedor.
+    if (commit.status === "committed") {
+      const { data: closed, error: closeErr } = await supabaseAdmin
+        .from("raffle_draw_commits")
+        .update({ status: "revealed", revealed_at: new Date().toISOString() })
+        .eq("id", commit.id)
+        .eq("status", "committed")
+        .select("id");
+      if (closeErr) throw closeErr;
+      if (!closed || closed.length === 0) {
+        return new Response(JSON.stringify({ error: "Este sorteio já foi apurado" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
     }
 
     const { error: resErr } = await supabaseAdmin.from("raffle_draw_results").insert({
@@ -266,21 +274,13 @@ Deno.serve(async (req) => {
       formula,
     });
     if (resErr) {
-      // Um erro não prova que o resultado não ficou gravado. Só sem resultado confirmado é que o
-      // seed nunca foi entregue e o compromisso pode ser reaberto para se repetir.
+      // Um erro não prova que o resultado não ficou gravado: se ficou, termina já; se não, a
+      // próxima chamada retoma este compromisso (ou o resultado que entretanto apareça).
       const { count: savedCount, error: savedCheckErr } = await supabaseAdmin
         .from("raffle_draw_results")
         .select("id", { count: "exact", head: true })
         .eq("commit_id", commit.id);
-      if (savedCheckErr) throw resErr;
-      if ((savedCount ?? 0) === 0) {
-        await supabaseAdmin
-          .from("raffle_draw_commits")
-          .update({ status: "committed", revealed_at: null })
-          .eq("id", commit.id)
-          .eq("status", "revealed");
-        throw resErr;
-      }
+      if (savedCheckErr || (savedCount ?? 0) === 0) throw resErr;
     }
 
     await finishFromResults(supabaseAdmin, raffleId, raffle.title, [{

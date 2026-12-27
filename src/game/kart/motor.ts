@@ -21,6 +21,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {
   EstadoCorrida, EntradaKart, EventoCorrida, ItemKartId, MelhoriaId, KartId, PistaDef,
   construirPista, novaCorrida, passoCorrida, posicoesDe, pistaPorId, statsDe,
@@ -352,7 +353,7 @@ export class MotorKart {
   private somFase: FaseCorrida | null = null; // fase anterior (transição contagem→corrida = «JÁ»)
   private somTerminei = false;       // fanfarra de chegada 1×
   private disposaveis: { dispose(): void }[] = [];
-  private meshesKart = new Map<number, { grupo: THREE.Group; chama: THREE.Mesh; faiscas: THREE.Mesh; escudo: THREE.Mesh; baloes: THREE.Group; corpoMat: THREE.MeshLambertMaterial | THREE.MeshPhongMaterial; rodas: THREE.Mesh[]; volante: THREE.Object3D[]; giroRoda: number }>();
+  private meshesKart = new Map<number, { grupo: THREE.Group; chama: THREE.Mesh; faiscas: THREE.Mesh; escudo: THREE.Mesh; baloes: THREE.Group; corpoMat: THREE.MeshLambertMaterial | THREE.MeshToonMaterial; rodas: THREE.Mesh[]; volante: THREE.Object3D[]; giroRoda: number }>();
   private meshesProjetil = new Map<number, THREE.Mesh>();
   private meshesOleo = new Map<number, THREE.Mesh>();
   private meshesCaixa: THREE.Mesh[] = [];
@@ -972,36 +973,72 @@ export class MotorKart {
   // ── karts ──────────────────────────────────────────────────────
   private construirCorredores(): void {
     const alta = this.qualidade === "alta";
-    const seg = alta ? 14 : 8;
-    const geoChassis = new THREE.BoxGeometry(1.55, 0.28, 2.55);
-    const geoNariz = new THREE.BoxGeometry(1.05, 0.22, 0.85);
-    const geoPod = new THREE.BoxGeometry(0.34, 0.28, 1.45);
-    const geoCabine = new THREE.BoxGeometry(0.92, 0.22, 0.85);
-    const geoParalama = new THREE.BoxGeometry(0.42, 0.12, 0.7);
-    const geoPneu = new THREE.CylinderGeometry(0.4, 0.4, 0.32, seg);
-    geoPneu.rotateZ(Math.PI / 2);
-    const geoJante = new THREE.CylinderGeometry(0.22, 0.22, 0.34, 8);
-    geoJante.rotateZ(Math.PI / 2);
-    const geoCapacete = new THREE.SphereGeometry(0.3, seg, alta ? 10 : 6);
-    const geoVisor = new THREE.SphereGeometry(0.24, 10, 8, 0, Math.PI);
-    const geoTronco = new THREE.CapsuleGeometry(0.2, 0.28, 3, 8);
-    const geoPosteA = new THREE.BoxGeometry(0.08, 0.42, 0.08);
-    const geoAlerao = new THREE.BoxGeometry(1.62, 0.08, 0.36);
-    const geoFarol = new THREE.SphereGeometry(0.09, 8, 6);
-    const geoEscape = new THREE.CylinderGeometry(0.08, 0.1, 0.42, 8);
+    const seg = alta ? 18 : 10;
+    const caixa = (l: number, a: number, p: number, raio: number) => new RoundedBoxGeometry(l, a, p, alta ? 3 : 2, raio);
+
+    const geoPiso = caixa(1.9, 0.16, 3.15, 0.07);
+    const geoBanheira = caixa(1.32, 0.5, 2.15, 0.22);
+    const geoNariz = caixa(1.12, 0.34, 1.05, 0.16);
+    const geoPod = caixa(0.44, 0.36, 1.35, 0.15);
+    const geoBlindagem = caixa(0.12, 0.42, 1.5, 0.05);
+    const geoFaixa = caixa(0.26, 0.04, 1.0, 0.02);
+    const geoBanco = caixa(0.82, 0.62, 0.22, 0.1);
+    const geoMotor = caixa(0.74, 0.42, 0.55, 0.12);
+    const geoAlerao = caixa(1.86, 0.1, 0.48, 0.04);
+    const geoPlaca = caixa(0.07, 0.36, 0.52, 0.03);
+    const geoPosteA = new THREE.BoxGeometry(0.07, 0.5, 0.07);
+    const geoAleta = caixa(0.06, 0.4, 0.55, 0.03);
+    const geoParaChoques = new THREE.CapsuleGeometry(0.11, 1.45, 3, 8);
+    geoParaChoques.rotateZ(Math.PI / 2);
+    const geoVolante = new THREE.TorusGeometry(0.19, 0.04, 6, 14);
+    const geoArco = new THREE.TorusGeometry(0.46, 0.05, 6, 14, Math.PI);
+    const pneu = (raio: number, largura: number) => { const g = new THREE.CylinderGeometry(raio, raio, largura, seg); g.rotateZ(Math.PI / 2); return g; };
+    const geoPneuF = pneu(0.42, 0.36);
+    const geoPneuT = pneu(0.52, 0.5);
+    const geoJanteF = pneu(0.25, 0.38);
+    const geoJanteT = pneu(0.31, 0.52);
+    const geoCubo = pneu(0.1, 0.56);
+    const geoTronco = new THREE.CapsuleGeometry(0.27, 0.26, 3, 10);
+    const geoCapacete = new THREE.SphereGeometry(0.43, seg, alta ? 14 : 8);
+    const geoVisor = new THREE.SphereGeometry(0.39, seg, 8, Math.PI * 0.08, Math.PI * 0.84, Math.PI * 0.3, Math.PI * 0.28);
+    const geoRisca = new THREE.TorusGeometry(0.43, 0.035, 6, 20, Math.PI * 0.7);
+    const geoFarol = new THREE.SphereGeometry(0.1, 10, 8);
+    const geoEscape = new THREE.CylinderGeometry(0.09, 0.12, 0.46, 10);
     geoEscape.rotateX(Math.PI / 2);
-    const geoParaChoques = new THREE.BoxGeometry(1.7, 0.12, 0.16);
     const geoChama = new THREE.ConeGeometry(0.32, 1.35, 8);
     geoChama.rotateX(Math.PI / 2);
     const geoFaiscas = new THREE.RingGeometry(1.15, 2.05, 18);
     geoFaiscas.rotateX(-Math.PI / 2);
     const geoEscudo = new THREE.SphereGeometry(2.15, 16, 12);
-    const matPneu = alta ? new THREE.MeshPhongMaterial({ color: 0x1c1f24, shininess: 18, specular: 0x333333 }) : new THREE.MeshLambertMaterial({ color: 0x1c1f24 });
-    const matJante = alta ? new THREE.MeshPhongMaterial({ color: 0xd5dbe3, shininess: 90, specular: 0xffffff }) : new THREE.MeshLambertMaterial({ color: 0xc5ccd6 });
-    const matCapacete = alta ? new THREE.MeshPhongMaterial({ color: 0xf4f7fb, shininess: 70, specular: 0xffffff }) : new THREE.MeshLambertMaterial({ color: 0xf4f7fb });
-    const matVisor = alta ? new THREE.MeshPhongMaterial({ color: 0x1b2838, shininess: 120, specular: 0xaad4ff }) : new THREE.MeshLambertMaterial({ color: 0x1b2838 });
-    const matCabine = alta ? new THREE.MeshPhongMaterial({ color: 0x243040, shininess: 90, specular: 0x8899aa }) : new THREE.MeshLambertMaterial({ color: 0x243040 });
-    const matEscuro = alta ? new THREE.MeshPhongMaterial({ color: 0x1a1f27, shininess: 50, specular: 0x555555 }) : new THREE.MeshLambertMaterial({ color: 0x1a1f27 });
+    const geoBalao = new THREE.SphereGeometry(0.42, 10, 8);
+    for (const g of [geoPiso, geoBanheira, geoNariz, geoPod, geoBlindagem, geoFaixa, geoBanco, geoMotor, geoAlerao, geoPlaca, geoPosteA, geoAleta,
+      geoParaChoques, geoVolante, geoArco, geoPneuF, geoPneuT, geoJanteF, geoJanteT, geoCubo, geoTronco, geoCapacete, geoVisor, geoRisca,
+      geoFarol, geoEscape, geoChama, geoFaiscas, geoEscudo, geoBalao]) this.registar(g);
+
+    // cel-shading em 3 tons: o aspecto «brinquedo» dos karts arcade
+    let degraus: THREE.DataTexture | null = null;
+    if (alta) {
+      degraus = new THREE.DataTexture(new Uint8Array([110, 110, 110, 255, 185, 185, 185, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
+      degraus.minFilter = THREE.NearestFilter;
+      degraus.magFilter = THREE.NearestFilter;
+      degraus.needsUpdate = true;
+      this.disposaveisTextura.push(degraus);
+    }
+    const mat = (cor: number): THREE.MeshLambertMaterial | THREE.MeshToonMaterial => {
+      const m = alta ? new THREE.MeshToonMaterial({ color: cor, gradientMap: degraus }) : new THREE.MeshLambertMaterial({ color: cor });
+      this.registar(null, m);
+      return m;
+    };
+    const matPneu = mat(0x22252b);
+    const matJante = mat(0xe9edf2);
+    const matEscuro = mat(0x1d222b);
+    const matMetal = mat(0x9aa4b1);
+    const matFato = mat(0x2c3446);
+    const matBranco = mat(0xffffff);
+    const matVisor = alta
+      ? new THREE.MeshPhongMaterial({ color: 0x0f1a28, shininess: 140, specular: 0xbfe2ff })
+      : new THREE.MeshLambertMaterial({ color: 0x0f1a28 });
+    const matContorno = new THREE.MeshBasicMaterial({ color: 0x0b0d12, side: THREE.BackSide });
     const matFarol = new THREE.MeshBasicMaterial({ color: 0xfff4c2 });
     // v69: chama aditiva HDR (o bloom faz o turbo VIBRAR)
     const matChama = alta
@@ -1009,113 +1046,108 @@ export class MotorKart {
       : new THREE.MeshBasicMaterial({ color: 0xff8c1a, transparent: true, opacity: 0.9 });
     const matFaiscas = new THREE.MeshBasicMaterial({ color: COR_FAISCA_1, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
     const matEscudo = new THREE.MeshBasicMaterial({ color: 0x66e0ff, transparent: true, opacity: 0.32 });
-    this.registar(geoChassis, matPneu);
-    this.registar(geoNariz);
-    this.registar(geoPod);
-    this.registar(geoCabine, matCabine);
-    this.registar(geoParalama);
-    this.registar(geoPneu, matJante);
-    this.registar(geoJante);
-    this.registar(geoCapacete, matCapacete);
-    this.registar(geoVisor, matVisor);
-    this.registar(geoTronco);
-    this.registar(geoPosteA, matEscuro);
-    this.registar(geoAlerao);
-    this.registar(geoFarol, matFarol);
-    this.registar(geoEscape);
-    this.registar(geoParaChoques);
-    this.registar(geoChama, matChama);
-    this.registar(geoFaiscas, matFaiscas);
-    this.registar(geoEscudo, matEscudo);
+    for (const m of [matVisor, matContorno, matFarol, matChama, matFaiscas, matEscudo]) this.registar(null, m);
 
     for (const c of this.corrida.corredores) {
-      const matCorpo = alta
-        ? new THREE.MeshPhongMaterial({ color: c.cor, shininess: 88, specular: 0x888888 })
-        : new THREE.MeshLambertMaterial({ color: c.cor });
-      this.registar(null, matCorpo);
+      const matCorpo = mat(c.cor);
       const largo = c.kart === "tanque";
       const baixo = c.kart === "cupim";
       const foguete = c.kart === "foguetinho";
+      const classico = !largo && !baixo && !foguete;
       const grupo = new THREE.Group();
-      const escalaX = largo ? 1.12 : foguete ? 0.92 : 1;
-      const escalaZ = baixo ? 1.08 : foguete ? 0.94 : 1;
+      const sx = largo ? 1.14 : foguete ? 0.92 : 1;
+      const sz = baixo ? 1.1 : foguete ? 0.93 : 1;
+      const sy = baixo ? 0.82 : largo ? 1.08 : 1;
 
-      const chassis = new THREE.Mesh(geoChassis, matCorpo);
-      chassis.position.set(0, 0.42, 0);
-      chassis.scale.set(escalaX, baixo ? 0.85 : largo ? 1.15 : 1, escalaZ);
-      chassis.castShadow = alta;
-      const nariz = new THREE.Mesh(geoNariz, matCorpo);
-      nariz.position.set(0, 0.4, 1.45 * escalaZ);
-      nariz.scale.set(escalaX, 1, 1);
-      nariz.castShadow = alta;
-      const cabine = new THREE.Mesh(geoCabine, matCabine);
-      cabine.position.set(0, baixo ? 0.62 : 0.7, -0.15);
-      const tronco = new THREE.Mesh(geoTronco, matCorpo);
-      tronco.position.set(0, baixo ? 0.95 : 1.05, -0.12);
-      const capacete = new THREE.Mesh(geoCapacete, matCapacete);
-      capacete.position.set(0, baixo ? 1.28 : 1.4, -0.08);
+      const peca = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, contorno = false, sombra = false): THREE.Mesh => {
+        const mesh = new THREE.Mesh(geo, m);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = alta && sombra;
+        if (alta && contorno) {
+          const casca = new THREE.Mesh(geo, matContorno);
+          casca.scale.setScalar(1.07);
+          mesh.add(casca);
+        }
+        grupo.add(mesh);
+        return mesh;
+      };
+
+      peca(geoPiso, matEscuro, 0, 0.3, 0).scale.set(sx, 1, sz);
+      const banheira = peca(geoBanheira, matCorpo, 0, 0.3 + 0.27 * sy, -0.12 * sz, true, true);
+      banheira.scale.set(sx, sy, sz);
+      const nariz = peca(geoNariz, matCorpo, 0, 0.5 * sy + 0.04, 1.28 * sz, true, true);
+      nariz.rotation.x = 0.14;
+      nariz.scale.set(sx, sy, 1);
+      peca(geoFaixa, matBranco, 0, 0.69 * sy + 0.05, 1.22 * sz).rotation.x = 0.14;
+      peca(geoFaixa, matBranco, 0, 0.3 + 0.53 * sy, -0.25 * sz).scale.set(1, 1, 1.4 * sz);
+      peca(geoParaChoques, matEscuro, 0, 0.36, 1.86 * sz).scale.x = sx;
+      peca(geoBanco, matEscuro, 0, 0.62 + 0.3 * sy, -0.78 * sz);
+      peca(geoMotor, matMetal, 0, 0.62, -1.3 * sz, true);
+      const volante = peca(geoVolante, matEscuro, 0, 0.62 + 0.32 * sy, 0.42 * sz);
+      volante.rotation.x = -1.05;
+
+      const yCapacete = (baixo ? 1.32 : 1.46) * (largo ? 1.03 : 1);
+      peca(geoTronco, matFato, 0, yCapacete - 0.5, -0.42 * sz);
+      const capacete = peca(geoCapacete, matCorpo, 0, yCapacete, -0.36 * sz, true, true);
       const visor = new THREE.Mesh(geoVisor, matVisor);
-      visor.position.set(0, baixo ? 1.28 : 1.4, 0.08);
-      visor.rotation.y = Math.PI;
-      grupo.add(chassis, nariz, cabine, tronco, capacete, visor);
+      visor.scale.setScalar(1.12);
+      capacete.add(visor);
+      const risca = new THREE.Mesh(geoRisca, matBranco);
+      risca.rotation.set(0, Math.PI / 2, 0);
+      capacete.add(risca);
 
       for (const lado of [-1, 1] as const) {
-        const pod = new THREE.Mesh(geoPod, matCorpo);
-        pod.position.set(lado * 0.92 * escalaX, 0.4, -0.05);
-        pod.castShadow = alta;
-        grupo.add(pod);
-        const paralamaF = new THREE.Mesh(geoParalama, matEscuro);
-        paralamaF.position.set(lado * 1.02 * escalaX, 0.62, 1.05);
-        const paralamaT = new THREE.Mesh(geoParalama, matEscuro);
-        paralamaT.position.set(lado * 1.02 * escalaX, 0.62, -1.05);
-        grupo.add(paralamaF, paralamaT);
-        const farol = new THREE.Mesh(geoFarol, matFarol);
-        farol.position.set(lado * 0.38, 0.46, 1.82 * escalaZ);
-        grupo.add(farol);
+        const pod = peca(geoPod, matCorpo, lado * 0.88 * sx, 0.48, -0.15 * sz, true, true);
+        pod.scale.z = sz;
+        if (largo) peca(geoBlindagem, matMetal, lado * 1.1 * sx, 0.52, -0.12 * sz, true);
+        if (foguete) {
+          const aleta = peca(geoAleta, matCorpo, lado * 0.88 * sx, 0.82, -0.6 * sz, true);
+          aleta.rotation.z = lado * 0.25;
+        }
+        peca(geoFarol, matFarol, lado * 0.36 * sx, 0.5, 1.8 * sz);
+        peca(geoPosteA, matEscuro, lado * 0.55, 0.92 * sy + 0.1, -1.42 * sz);
+        peca(geoPlaca, matEscuro, lado * 0.93 * (largo ? 1.15 : 1), 1.2 * sy + 0.1, -1.5 * sz);
       }
+      const alerao = peca(geoAlerao, matCorpo, 0, 1.2 * sy + 0.1, -1.5 * sz, true, true);
+      alerao.scale.set(largo ? 1.15 : 1, 1, baixo ? 1.3 : 1);
+      if (classico) peca(geoArco, matEscuro, 0, 0.62 + 0.62 * sy, -0.92 * sz).scale.set(1, 0.9, 1);
 
-      const paraChoques = new THREE.Mesh(geoParaChoques, matEscuro);
-      paraChoques.position.set(0, 0.32, 1.78 * escalaZ);
-      paraChoques.scale.x = escalaX;
-      grupo.add(paraChoques);
-
-      const posteE = new THREE.Mesh(geoPosteA, matEscuro);
-      posteE.position.set(-0.55, baixo ? 0.78 : 0.88, -1.22 * escalaZ);
-      const posteD = new THREE.Mesh(geoPosteA, matEscuro);
-      posteD.position.set(0.55, baixo ? 0.78 : 0.88, -1.22 * escalaZ);
-      const alerao = new THREE.Mesh(geoAlerao, matCorpo);
-      alerao.position.set(0, baixo ? 1.02 : 1.12, -1.28 * escalaZ);
-      alerao.scale.set(largo ? 1.15 : 1, 1, baixo ? 1.25 : 1);
-      alerao.castShadow = alta;
-      grupo.add(posteE, posteD, alerao);
-
-      const escapes = foguete ? [-0.28, 0.28] : [0.32];
+      const escapes = foguete ? [-0.24, 0.24] : [0.3];
       for (const ex of escapes) {
-        const escape = new THREE.Mesh(geoEscape, matEscuro);
-        escape.position.set(ex, 0.38, -1.45 * escalaZ);
-        grupo.add(escape);
+        const escape = peca(geoEscape, matMetal, ex, 0.55, -1.66 * sz);
+        if (foguete) escape.scale.set(1.35, 1.35, 1.2);
       }
 
       const rodas: THREE.Mesh[] = [];
-      const volante: THREE.Object3D[] = [];
+      const eixos: THREE.Object3D[] = [];
+      const rodaTraseira = largo ? 1.1 : 1;
       const posRodas: [number, number, boolean][] = [
-        [-1.02 * escalaX, 1.05, true], [1.02 * escalaX, 1.05, true],
-        [-1.02 * escalaX, -1.05, false], [1.02 * escalaX, -1.05, false],
+        [-1.0 * sx, 1.1 * sz, true], [1.0 * sx, 1.1 * sz, true],
+        [-1.08 * sx, -1.08 * sz, false], [1.08 * sx, -1.08 * sz, false],
       ];
       for (const [rx, rz, frente] of posRodas) {
+        const raio = frente ? 0.42 : 0.52 * rodaTraseira;
         const eixo = new THREE.Group();
-        eixo.position.set(rx, 0.4, rz);
-        const pneu = new THREE.Mesh(geoPneu, matPneu);
-        const jante = new THREE.Mesh(geoJante, matJante);
-        pneu.castShadow = alta;
-        eixo.add(pneu, jante);
+        eixo.position.set(rx, raio, rz);
+        const borracha = new THREE.Mesh(frente ? geoPneuF : geoPneuT, matPneu);
+        borracha.castShadow = alta;
+        if (!frente && largo) borracha.scale.setScalar(rodaTraseira);
+        if (alta) {
+          const casca = new THREE.Mesh(frente ? geoPneuF : geoPneuT, matContorno);
+          casca.scale.set(1.04, 1.07, 1.07);
+          borracha.add(casca);
+        }
+        const jante = new THREE.Mesh(frente ? geoJanteF : geoJanteT, matJante);
+        const cubo = new THREE.Mesh(geoCubo, matCorpo);
+        jante.add(cubo);
+        eixo.add(borracha, jante);
         grupo.add(eixo);
-        rodas.push(pneu, jante);
-        if (frente) volante.push(eixo);
+        rodas.push(borracha, jante);
+        if (frente) eixos.push(eixo);
       }
 
       const chama = new THREE.Mesh(geoChama, matChama);
-      chama.position.set(foguete ? 0 : 0.32, 0.4, -1.85 * escalaZ);
+      chama.position.set(foguete ? 0 : 0.3, 0.55, -2.05 * sz);
       chama.rotation.y = Math.PI;
       chama.visible = false;
       grupo.add(chama);
@@ -1128,10 +1160,8 @@ export class MotorKart {
       escudo.visible = false;
       grupo.add(escudo);
 
-      const geoBalao = new THREE.SphereGeometry(0.42, 10, 8);
-      this.registar(geoBalao);
       const baloes = new THREE.Group();
-      const posBaloes: [number, number, number][] = [[-0.85, 2.35, -0.3], [0, 2.85, -0.5], [0.85, 2.35, -0.3]];
+      const posBaloes: [number, number, number][] = [[-0.85, 2.45, -0.3], [0, 2.95, -0.5], [0.85, 2.45, -0.3]];
       for (const [bx, by, bz] of posBaloes) {
         const bolha = new THREE.Mesh(geoBalao, matCorpo);
         bolha.position.set(bx, by, bz);
@@ -1141,7 +1171,7 @@ export class MotorKart {
       baloes.visible = !!this.batalha;
       grupo.add(baloes);
       this.cena.add(grupo);
-      this.meshesKart.set(c.id, { grupo, chama, faiscas, escudo, baloes, corpoMat: matCorpo, rodas, volante, giroRoda: 0 });
+      this.meshesKart.set(c.id, { grupo, chama, faiscas, escudo, baloes, corpoMat: matCorpo, rodas, volante: eixos, giroRoda: 0 });
     }
   }
 

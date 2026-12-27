@@ -151,7 +151,7 @@ const MobileTopBar = () => {
           <motion.button
             whileTap={{ scale: 0.85 }}
             onClick={toggleMenu}
-            className="mob-topbar-hamburger"
+            className="mob-topbar-hamburger md:hidden"
             aria-label={t("mob.menu")}
           >
             <svg width="20" height="20" viewBox="0 0 20 20" className="mob-hamburger-svg">

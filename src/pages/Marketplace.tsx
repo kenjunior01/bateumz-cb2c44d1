@@ -349,7 +349,7 @@ export default function Marketplace() {
           >
             <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/15 via-fuchsia-500/10 to-amber-500/10" />
             <div className="relative flex flex-col gap-3 p-4 md:flex-row md:items-center md:gap-8 md:p-8">
-              <div className="grid h-24 w-full shrink-0 place-items-center overflow-hidden rounded-2xl bg-black/30 text-5xl sm:h-32 md:h-44 md:w-64 md:text-7xl">
+              <div className="grid h-16 w-full shrink-0 place-items-center overflow-hidden rounded-2xl bg-black/30 text-4xl sm:h-32 md:h-44 md:w-64 md:text-7xl">
                 {hero.image ? (
                   <img src={hero.image} alt={hero.title} className="h-full w-full object-cover" loading="lazy" />
                 ) : (
@@ -381,17 +381,17 @@ export default function Marketplace() {
                     <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs font-black text-white">−{hero.discountPct}%</span>
                   )}
                 </div>
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                   <Link
                     to={hero.href}
                     data-testid="market-hero-cta"
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-5 py-2.5 text-sm font-black text-white shadow-lg shadow-cyan-500/25 transition-transform hover:scale-[1.03]"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3 py-2.5 text-sm font-black text-white shadow-lg shadow-cyan-500/25 transition-transform hover:scale-[1.03] sm:px-5"
                   >
                     <Zap className="h-4 w-4" /> {hero.kind === "leilao" ? "Dar lance agora" : "Ver agora"}
                   </Link>
                   <button
                     onClick={() => { setCat(hero.kind); document.getElementById("market-grid-sec")?.scrollIntoView({ behavior: "smooth" }); }}
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-bold text-white backdrop-blur hover:border-white/30"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm font-bold text-white backdrop-blur hover:border-white/30 sm:px-5"
                   >
                     Ver mais {kindLabel(hero.kind).toLowerCase()}s
                   </button>

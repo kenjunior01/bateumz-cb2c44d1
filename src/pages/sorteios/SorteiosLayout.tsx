@@ -45,7 +45,7 @@ export default function SorteiosLayout() {
 
   return (
     <div
-      className={`${isMercado ? 'area-mercado' : 'area-sorteios'} min-h-screen relative`}
+      className={`${isMercado ? 'area-mercado' : 'area-sorteios'} min-h-screen relative overflow-x-hidden`}
       style={{ background: 'var(--area-bg)', color: isMercado ? '#f8fafc' : 'var(--area-text)' }}
     >
       <div className="area-floating-particles">
@@ -183,7 +183,7 @@ export default function SorteiosLayout() {
                 if (!mobileMenuOpen) { sfx.modalOpen(); } else { sfx.modalClose(); }
                 setMobileMenuOpen(!mobileMenuOpen);
               }}
-              className="md:hidden flex items-center justify-center w-8 h-8 rounded-lg hover:text-[#a855f7] hover:bg-[#a855f7]/5 transition-all duration-200"
+              className="hidden items-center justify-center w-8 h-8 rounded-lg hover:text-[#a855f7] hover:bg-[#a855f7]/5 transition-all duration-200"
               style={{ color: 'var(--area-text-muted)' }}
               aria-label="Menu"
             >
@@ -258,6 +258,35 @@ export default function SorteiosLayout() {
         spread={20}
       />
       <div className="h-14" />
+      <nav
+        className="md:hidden sticky top-14 z-40 flex gap-1.5 overflow-x-auto px-3 py-2 scrollbar-none"
+        style={{
+          background: 'rgba(8,6,16,0.96)',
+          borderBottom: isMercado ? '1px solid rgba(34, 211, 238, 0.14)' : '1px solid rgba(168, 85, 247, 0.14)',
+        }}
+        aria-label={isMercado ? "Secções do mercado" : "Secções de sorteios"}
+      >
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = isActive(item.path);
+          return (
+            <button
+              key={`mob-${item.path}`}
+              onClick={() => handleNavClick(item.path)}
+              className={"shrink-0 inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-xs font-bold " + (active ? "text-white" : "text-zinc-400")}
+              style={active ? {
+                background: isMercado
+                  ? 'linear-gradient(135deg, rgba(34, 211, 238, 0.18), rgba(232, 121, 249, 0.12))'
+                  : 'linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(251, 191, 36, 0.1))',
+                border: isMercado ? '1px solid rgba(34, 211, 238, 0.3)' : '1px solid rgba(168, 85, 247, 0.3)',
+              } : { background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
+            >
+              <Icon className={"h-3.5 w-3.5 " + (active ? (isMercado ? "text-cyan-300" : "text-[#c084fc]") : "")} />
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
       <ScrollReveal direction='up' delay={100} threshold={0.01}>
       <main className="relative z-10 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
         <Outlet />

@@ -191,7 +191,7 @@ export default function JogosLayout() {
                 if (!mobileMenuOpen) { sfx.modalOpen(); } else { sfx.modalClose(); }
                 setMobileMenuOpen(!mobileMenuOpen);
               }}
-              className="md:hidden flex items-center justify-center w-8 h-8 rounded-lg text-zinc-500 hover:text-[#2ea043] hover:bg-[#2ea043]/5 transition-all duration-200"
+              className="hidden items-center justify-center w-8 h-8 rounded-lg text-zinc-500 hover:text-[#2ea043] hover:bg-[#2ea043]/5 transition-all duration-200"
               aria-label="Menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -255,6 +255,30 @@ export default function JogosLayout() {
       />
 
       <div className="h-14" />
+      <nav
+        className="md:hidden sticky top-14 z-40 flex gap-1.5 overflow-x-auto px-3 py-2 scrollbar-none"
+        style={{ background: 'rgba(13,17,23,0.96)', borderBottom: '1px solid rgba(46, 160, 67, 0.12)' }}
+        aria-label="Secções de jogos"
+      >
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = isActive(item.path);
+          return (
+            <button
+              key={`mob-${item.path}`}
+              onClick={() => handleNavClick(item.path)}
+              className={"shrink-0 inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-xs font-bold " + (active ? "text-white" : "text-zinc-400")}
+              style={active ? {
+                background: 'linear-gradient(135deg, rgba(46, 160, 67, 0.2), rgba(88, 166, 255, 0.1))',
+                border: '1px solid rgba(46, 160, 67, 0.3)',
+              } : { background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
+            >
+              <Icon className={"h-3.5 w-3.5 " + (active ? "text-[#3fb950]" : "")} />
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
       <ScrollReveal direction='up' delay={100} threshold={0.01}>
       <main className="relative z-10 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
         <CardTilt

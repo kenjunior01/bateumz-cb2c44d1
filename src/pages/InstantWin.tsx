@@ -52,8 +52,7 @@ export default function InstantWin() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background bg-cosmic bg-noise">
-      <Navbar />
+    <div className="dark min-h-screen bg-[#0b0614] text-zinc-100 bg-cosmic bg-noise">
 
       <section className="relative overflow-hidden border-b border-border/40">
         <div className="game-particle game-particle-1" style={{ top: "20%", left: "8%" }} />

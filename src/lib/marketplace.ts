@@ -71,7 +71,7 @@ async function fetchProdutos(limit = 12): Promise<MarketItem[]> {
     const { data, error } = await sb
       .from("prestacao_products_public")
       .select("id, title, category, total_price, images, province, city, featured, views_count, brand")
-      .eq("status", "ativo")
+      .eq("status", "active")
       .order("featured", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(limit);
@@ -102,7 +102,7 @@ async function fetchAlienacao(limit = 8): Promise<MarketItem[]> {
     const { data, error } = await sb
       .from("alienacao_assets")
       .select("id, title, category, asset_value, images, province, city, featured, condition, documents_ready")
-      .eq("status", "ativo")
+      .eq("status", "disponivel")
       .order("featured", { ascending: false })
       .limit(limit);
     if (error || !data) return [];
@@ -194,14 +194,14 @@ async function fetchSorteios(limit = 8): Promise<MarketItem[]> {
 async function fetchJogos(): Promise<MarketItem[]> {
   try {
     const [spinRes, millRes] = await Promise.all([
-      sb.from("spin_wheel_games").select("id, title, is_published").eq("is_published", true),
-      sb.from("millionaire_games").select("id, title, is_published").eq("is_published", true),
+      sb.from("spin_wheel_games").select("id, name, is_published").eq("is_published", true),
+      sb.from("millionaire_games").select("id, name, is_published").eq("is_published", true),
     ]);
     const jogos: MarketItem[] = [
       ...(spinRes.data ?? []).map((g: any) => ({
         id: `jogo-spin-${g.id}`,
         kind: "jogo" as const,
-        title: g.title || "Roleta de Prémios",
+        title: g.name || "Roleta de Prémios",
         subtitle: "Gira e ganha ao vivo",
         price: 0,
         image: null as string | null,
@@ -215,7 +215,7 @@ async function fetchJogos(): Promise<MarketItem[]> {
       ...(millRes.data ?? []).map((g: any) => ({
         id: `jogo-mill-${g.id}`,
         kind: "jogo" as const,
-        title: g.title || "Millionário ao Vivo",
+        title: g.name || "Millionário ao Vivo",
         subtitle: "Quiz milionário em direto",
         price: 0,
         image: null as string | null,

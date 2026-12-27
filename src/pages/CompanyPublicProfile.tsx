@@ -459,7 +459,7 @@ const CompanyPublicProfile = () => {
           sb.from("scheduled_lives").select("*").eq("business_user_id", bizId).neq("status", "draft").order("scheduled_at", { ascending: false }).limit(20),
           sb.from("raffles").select("*").eq("business_user_id", bizId).in("status", ["active", "completed", "drawn"]).order("created_at", { ascending: false }),
           sb.from("contests").select("*").eq("created_by", bizId).in("status", ["active", "voting", "completed"]).order("created_at", { ascending: false }),
-          sb.from("prestacao_products").select("*").eq("business_user_id", bizId).eq("status", "active").order("created_at", { ascending: false }),
+          sb.from("prestacao_products_public").select("id, title, category, description, total_price, min_down_payment, max_months, annual_rate, images, province, city, brand, model, featured, views_count, stock, status, currency").eq("business_user_id", bizId).eq("status", "active").order("created_at", { ascending: false }),
         ]);
         if (profileRes.data) {
           const p = profileRes.data;

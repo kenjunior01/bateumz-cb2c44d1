@@ -355,8 +355,9 @@ export default function MascotBuddy() {
   const userName = profile?.display_name || (lang === "en" ? "friend" : "amigo/a");
   const { context, mood } = useMemo(() => getRouteContext(location.pathname), [location.pathname]);
   const device = useDevice();
-  const areaComCta = /^\/(jogos|jogo\/|marketplace|leiloes|esports|lives|premios)/.test(location.pathname);
-  const esconderMascote = device !== "desktop" && areaComCta;
+  // No telemóvel e no tablet a barra inferior e os CTAs ocupam o canto.
+  // A mascote fica no desktop, onde há espaço sem tapar acções.
+  const esconderMascote = device !== "desktop";
 
   // ── Track point milestones ──
   useEffect(() => {

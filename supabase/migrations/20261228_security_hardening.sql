@@ -255,7 +255,8 @@ CREATE TRIGGER enforce_ticket_cap
 
 -- Há vários caminhos que coroam vencedores (RPC do painel, raffle-draw, auto-draw). Em vez de
 -- confiar que todos se coordenam, a base de dados nunca deixa um sorteio ter mais vencedores do
--- que max_winners: o lock por sorteio serializa as coroações até ao fim de cada transação.
+-- que max_winners, nem coroa duas vezes o mesmo bilhete: o lock por sorteio serializa as
+-- coroações até ao fim de cada transação.
 CREATE OR REPLACE FUNCTION public.enforce_winner_cap()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -266,8 +267,12 @@ DECLARE
   v_max integer;
   v_winners integer;
 BEGIN
-  IF NEW.status IS DISTINCT FROM 'winner' OR OLD.status IS NOT DISTINCT FROM 'winner' THEN
+  IF NEW.status IS DISTINCT FROM 'winner' THEN
     RETURN NEW;
+  END IF;
+  -- Coroar duas vezes o mesmo bilhete daria o prémio a dobrar a quem o coroou em segundo lugar.
+  IF OLD.status = 'winner' THEN
+    RAISE EXCEPTION 'Este bilhete já é vencedor' USING ERRCODE = '23505';
   END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('winners:' || NEW.raffle_id::text, 0));
   SELECT GREATEST(COALESCE(r.max_winners, 1), 1) INTO v_max FROM public.raffles r WHERE r.id = NEW.raffle_id;

@@ -511,7 +511,7 @@ function AppShell() {
   const isMobileHome = isMobile && location.pathname === "/";
   /* Áreas com barra própria (jogos, mercado, esports): a topbar global
      ficava POR BAIXO da nav da área e deixava um vão. A área assume o topo. */
-  const areaComNavPropria = /^\/(jogos|jogo\/|premios|lives|marketplace|concursos|instant-win|esports|leiloes)(\/|$)/.test(location.pathname);
+  const areaComNavPropria = /^\/(jogos|premios|lives|marketplace|concursos|instant-win|leiloes)\/?$|^\/(jogo|esports)(\/|$)/.test(location.pathname);
   /* v26 Web Excellence: prefetch de chunks de rota no hover/focus — navegação
      instantânea na web (o chunk descarrega ANTES do clique) */
   useEffect(() => { initRoutePrefetch(); }, []);

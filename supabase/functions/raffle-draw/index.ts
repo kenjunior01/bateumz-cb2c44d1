@@ -80,6 +80,28 @@ async function finishFromResults(supabaseAdmin: any, raffleId: string, title: st
   if (completeErr) throw completeErr;
 }
 
+const RESUME_AFTER_MS = 10 * 60 * 1000;
+
+// Retomar um compromisso já revelado só depois de qualquer chamada anterior ter terminado (as edge
+// functions são interrompidas muito antes disto) e só uma retoma de cada vez: reclama-o trocando o
+// revealed_at, condicionado ao valor lido.
+async function claimRevealedCommit(supabaseAdmin: any, commit: { id: string; revealed_at: string | null }) {
+  if (commit.revealed_at && Date.now() - new Date(commit.revealed_at).getTime() < RESUME_AFTER_MS) return false;
+  let claim = supabaseAdmin
+    .from("raffle_draw_commits")
+    .update({ revealed_at: new Date().toISOString() })
+    .eq("id", commit.id)
+    .eq("status", "revealed");
+  claim = commit.revealed_at ? claim.eq("revealed_at", commit.revealed_at) : claim.is("revealed_at", null);
+  const { data: claimed, error } = await claim.select("id");
+  if (error) throw error;
+  return Boolean(claimed && claimed.length > 0);
+}
+
+function drawInProgress() {
+  return new Response(JSON.stringify({ error: "Sorteio em curso — tenta de novo dentro de alguns minutos" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") {
@@ -137,7 +159,7 @@ Deno.serve(async (req) => {
       const commitIds = [...new Set((savedResults as SavedResult[]).map((r) => r.commit_id))];
       const { data: savedCommits, error: commitsErr } = await supabaseAdmin
         .from("raffle_draw_commits")
-        .select("id, server_seed_hash, client_seed, nonce, status, committed_at")
+        .select("id, server_seed_hash, client_seed, nonce, status, committed_at, revealed_at")
         .in("id", commitIds);
       if (commitsErr) throw commitsErr;
       const revealedCommit = (savedCommits ?? []).find((c: { status: string }) => c.status === "revealed");
@@ -147,6 +169,7 @@ Deno.serve(async (req) => {
       if (phase === "commit") {
         return new Response(JSON.stringify({ ok: true, commit: revealedCommit, reused: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
+      if (!(await claimRevealedCommit(supabaseAdmin, revealedCommit))) return drawInProgress();
       const results = (savedResults as SavedResult[]).filter((r) => r.commit_id === revealedCommit.id);
       await finishFromResults(supabaseAdmin, raffleId, raffle.title, results);
       return new Response(JSON.stringify({
@@ -247,9 +270,10 @@ Deno.serve(async (req) => {
     // ── Registar resultado
     const formula = `index = BigInt("0x" + HMAC-SHA256(server_seed, "${commit.client_seed}:${commit.nonce}").slice(0, 13)) mod ${participants.length}`;
     // Fecha o compromisso antes de gravar e nunca o reabre. Um compromisso já revelado sem
-    // resultados (reveal interrompido) é retomado: o seed nunca saiu do servidor e o apuramento é
-    // determinístico, por isso uma repetição dá o mesmo vencedor.
-    if (commit.status === "committed") {
+    // resultados (reveal interrompido) é retomado com o mesmo seed, que nunca saiu do servidor.
+    if (commit.status === "revealed") {
+      if (!(await claimRevealedCommit(supabaseAdmin, commit))) return drawInProgress();
+    } else {
       const { data: closed, error: closeErr } = await supabaseAdmin
         .from("raffle_draw_commits")
         .update({ status: "revealed", revealed_at: new Date().toISOString() })

@@ -155,7 +155,32 @@ Deno.serve(async (req) => {
     }));
 
     const { error: insErr } = await admin.from('participants').insert(rows);
+    // An error response does not prove the insert rolled back (e.g. a lost
+    // response), so only refund after confirming no ticket of this order exists.
+    let stored = 0;
     if (insErr) {
+      const { count, error: checkErr } = await admin
+        .from('participants')
+        .select('id', { count: 'exact', head: true })
+        .eq('raffle_id', raffle_id)
+        .eq('paypal_order_id', order_id);
+      if (checkErr) {
+        console.error('Ticket insert outcome unknown; manual review needed', order_id, captureId, insErr.message, checkErr.message);
+        return new Response(
+          JSON.stringify({ error: 'Payment captured but ticket status is unknown. Contact support.', order_id }),
+          { status: 500, headers: corsHeaders },
+        );
+      }
+      stored = count ?? 0;
+      if (stored > 0 && stored !== rows.length) {
+        console.error('Partial ticket insert; manual review needed', order_id, captureId, stored, rows.length);
+        return new Response(
+          JSON.stringify({ error: 'Payment captured but tickets were partially saved. Contact support.', order_id }),
+          { status: 500, headers: corsHeaders },
+        );
+      }
+    }
+    if (insErr && stored === 0) {
       // A concurrent buyer took one of the numbers between validation and capture
       // (UNIQUE raffle_id+ticket_number). Never keep money without tickets.
       let refunded = false;

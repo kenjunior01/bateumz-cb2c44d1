@@ -36,6 +36,34 @@ async function getUserIdFromRequest(req: Request): Promise<string | null> {
   return user.id;
 }
 
+async function swapCounters(supabase: any, segment: any, delta: number): Promise<boolean> {
+  const today = segment.current_wins_today || 0;
+  const total = segment.current_wins_total || 0;
+  let update = supabase
+    .from("spin_wheel_segments")
+    .update({ current_wins_today: Math.max(today + delta, 0), current_wins_total: Math.max(total + delta, 0) })
+    .eq("id", segment.id);
+  update = segment.current_wins_today === null ? update.is("current_wins_today", null) : update.eq("current_wins_today", today);
+  update = segment.current_wins_total === null ? update.is("current_wins_total", null) : update.eq("current_wins_total", total);
+  const { data, error } = await update.select("id");
+  if (error) throw new Error("Error updating prize counters: " + error.message);
+  return Boolean(data && data.length > 0);
+}
+
+// Gives back the prize unit taken by a spin that was not saved or went over the daily limit.
+async function releaseUnit(supabase: any, segmentId: string) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { data: segment } = await supabase
+      .from("spin_wheel_segments")
+      .select("id, current_wins_today, current_wins_total")
+      .eq("id", segmentId)
+      .single();
+    if (!segment) return;
+    if (await swapCounters(supabase, segment, -1)) return;
+  }
+  console.error("spin-wheel-spin: could not release prize unit", segmentId);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
@@ -77,89 +105,92 @@ Deno.serve(async (req) => {
 
     const startOfDay = new Date();
     startOfDay.setUTCHours(0, 0, 0, 0);
-    const { count: spinsToday } = await supabase
-      .from("spin_wheel_sessions")
-      .select("id", { count: "exact", head: true })
-      .eq("wheel_id", wheel_id)
-      .eq("user_id", userId)
-      .gte("created_at", startOfDay.toISOString());
-    if ((spinsToday ?? 0) >= DAILY_SPIN_LIMIT) {
-      return new Response(JSON.stringify({ error: "Daily spin limit reached" }), {
+    const countSpinsToday = async () => {
+      const { count, error } = await supabase
+        .from("spin_wheel_sessions")
+        .select("id", { count: "exact", head: true })
+        .eq("wheel_id", wheel_id)
+        .eq("user_id", userId)
+        .gte("created_at", startOfDay.toISOString());
+      if (error) throw new Error("Error counting spins: " + error.message);
+      return count ?? 0;
+    };
+    const limitReached = () =>
+      new Response(JSON.stringify({ error: "Daily spin limit reached" }), {
         status: 429,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
-    }
 
-    const { data: segments, error: segmentsError } = await supabase
-      .from("spin_wheel_segments")
-      .select("*")
-      .eq("wheel_id", wheel_id)
-      .order("segment_number");
+    if ((await countSpinsToday()) >= DAILY_SPIN_LIMIT) return limitReached();
 
-    if (segmentsError || !segments || segments.length === 0) {
-      throw new Error("Segments not found or error fetching segments: " + segmentsError?.message);
-    }
-
-    const availableSegments = segments.filter((s) => {
-      if (s.max_wins_per_day !== null && (s.current_wins_today || 0) >= s.max_wins_per_day) return false;
-      if (s.max_wins_total !== null && (s.current_wins_total || 0) >= s.max_wins_total) return false;
-      return true;
-    });
-
-    if (availableSegments.length === 0) {
-      return new Response(JSON.stringify({ error: "No available prizes to win." }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const totalWeight = availableSegments.reduce((acc, s) => acc + Math.max(s.weight || 1, 0), 0);
-    let random = secureRandom() * totalWeight;
-    let winningSegment = availableSegments[0];
-
-    for (const segment of availableSegments) {
-      random -= Math.max(segment.weight || 1, 0);
-      if (random < 0) {
-        winningSegment = segment;
-        break;
+    // Pick a prize and take one unit with a compare-and-swap on its counters.
+    // Losing the swap only means another spin updated the row first, so re-read and retry.
+    let winningSegment: any = null;
+    for (let attempt = 0; attempt < 5 && !winningSegment; attempt++) {
+      const { data: segments, error: segmentsError } = await supabase
+        .from("spin_wheel_segments")
+        .select("*")
+        .eq("wheel_id", wheel_id)
+        .order("segment_number");
+      if (segmentsError || !segments || segments.length === 0) {
+        throw new Error("Segments not found or error fetching segments: " + segmentsError?.message);
       }
-    }
 
-    // Compare-and-swap on the counters so two simultaneous spins cannot both
-    // take the last unit of a capped prize.
-    const wonToday = winningSegment.current_wins_today || 0;
-    const wonTotal = winningSegment.current_wins_total || 0;
-    let claim = supabase
-      .from("spin_wheel_segments")
-      .update({ current_wins_today: wonToday + 1, current_wins_total: wonTotal + 1 })
-      .eq("id", winningSegment.id);
-    claim = winningSegment.current_wins_today === null
-      ? claim.is("current_wins_today", null)
-      : claim.eq("current_wins_today", wonToday);
-    claim = winningSegment.current_wins_total === null
-      ? claim.is("current_wins_total", null)
-      : claim.eq("current_wins_total", wonTotal);
-    const { data: claimed, error: claimError } = await claim.select("id");
-    if (claimError) throw new Error("Error updating prize counters: " + claimError.message);
-    if (!claimed || claimed.length === 0) {
-      return new Response(JSON.stringify({ error: "Prize just ran out, please spin again." }), {
+      const availableSegments = segments.filter((s) => {
+        if (s.max_wins_per_day !== null && (s.current_wins_today || 0) >= s.max_wins_per_day) return false;
+        if (s.max_wins_total !== null && (s.current_wins_total || 0) >= s.max_wins_total) return false;
+        return true;
+      });
+      if (availableSegments.length === 0) {
+        return new Response(JSON.stringify({ error: "No available prizes to win." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const totalWeight = availableSegments.reduce((acc, s) => acc + Math.max(s.weight || 1, 0), 0);
+      let random = secureRandom() * totalWeight;
+      let picked = availableSegments[0];
+      for (const segment of availableSegments) {
+        random -= Math.max(segment.weight || 1, 0);
+        if (random < 0) {
+          picked = segment;
+          break;
+        }
+      }
+
+      if (await swapCounters(supabase, picked, 1)) winningSegment = picked;
+    }
+    if (!winningSegment) {
+      return new Response(JSON.stringify({ error: "The wheel is busy, please spin again." }), {
         status: 409,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const { error: sessionError } = await supabase.from("spin_wheel_sessions").insert({
-      wheel_id,
-      user_id: userId,
-      region_id,
-      segment_id: winningSegment.id,
-      reward_type: winningSegment.reward_type,
-      reward_value: winningSegment.reward_value,
-      status: "completed",
-    });
+    const { data: session, error: sessionError } = await supabase
+      .from("spin_wheel_sessions")
+      .insert({
+        wheel_id,
+        user_id: userId,
+        region_id,
+        segment_id: winningSegment.id,
+        reward_type: winningSegment.reward_type,
+        reward_value: winningSegment.reward_value,
+        status: "completed",
+      })
+      .select("id")
+      .single();
+    if (sessionError || !session) {
+      await releaseUnit(supabase, winningSegment.id);
+      throw new Error("Error saving spin session: " + sessionError?.message);
+    }
 
-    if (sessionError) {
-      throw new Error("Error saving spin session: " + sessionError.message);
+    // Count again after saving: of several simultaneous spins, any that land above the limit are undone.
+    if ((await countSpinsToday()) > DAILY_SPIN_LIMIT) {
+      await supabase.from("spin_wheel_sessions").delete().eq("id", session.id);
+      await releaseUnit(supabase, winningSegment.id);
+      return limitReached();
     }
 
     return new Response(JSON.stringify({

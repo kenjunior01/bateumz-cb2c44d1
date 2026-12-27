@@ -107,14 +107,18 @@ Deno.serve(async (req) => {
     const winner = weightedRandomPick(entries as unknown as Entry[], totalMissions);
     const timestamp = new Date().toISOString();
 
-    // Award luck points to winner
-    await supabase.from("luck_points").insert({
+    // The winner is recorded by these points; if they are not saved, release the claim so the draw can be retried.
+    const { error: winErr } = await supabase.from("luck_points").insert({
       user_id: winner.user_id,
       action: "social_raffle_win",
       points: 500,
       description: `Vencedor do sorteio social: ${raffle.title}`,
       raffle_id: raffle_id,
     });
+    if (winErr) {
+      await supabase.from("raffles").update({ status: "active" }).eq("id", raffle_id).eq("status", "completed");
+      throw winErr;
+    }
 
     // Notify winner
     await supabase.from("notifications").insert({

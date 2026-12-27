@@ -38,6 +38,29 @@ async function isStaff(supabaseAdmin: any, userId: string): Promise<boolean> {
   return Boolean(ad);
 }
 
+// Idempotente: pode ser repetida depois de uma falha a meio sem dar pontos duas vezes.
+async function crownWinner(supabaseAdmin: any, raffleId: string, title: string, participantId: string, userId: string) {
+  const { data: crowned, error: crownErr } = await supabaseAdmin
+    .from("participants")
+    .update({ status: "winner" })
+    .eq("id", participantId)
+    .neq("status", "winner")
+    .select("id");
+  if (crownErr) throw crownErr;
+  if (crowned && crowned.length > 0) {
+    const { error: pointsErr } = await supabaseAdmin.from("luck_points").insert({
+      user_id: userId,
+      points: 500,
+      action: "bonus",
+      description: `Vencedor do sorteio (provably fair): ${title}`,
+      raffle_id: raffleId,
+    });
+    if (pointsErr) console.error("raffle-draw: pontos do vencedor não gravados", pointsErr);
+  }
+  const { error: completeErr } = await supabaseAdmin.from("raffles").update({ status: "completed" }).eq("id", raffleId);
+  if (completeErr) throw completeErr;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") {
@@ -81,6 +104,21 @@ Deno.serve(async (req) => {
     // ── Um sorteio só é apurado uma vez: sem repetir até sair o vencedor desejado
     if (raffle.status !== "active") {
       return new Response(JSON.stringify({ error: `Sorteio não está activo (estado: ${raffle.status})` }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    // Resultado já gravado mas a coroação falhou a meio: termina a partir do resultado, sem novo sorteio.
+    const { data: savedResult } = await supabaseAdmin
+      .from("raffle_draw_results")
+      .select("winner_participant_id, winner_user_id, winner_ticket")
+      .eq("raffle_id", raffleId)
+      .limit(1)
+      .maybeSingle();
+    if (savedResult) {
+      await crownWinner(supabaseAdmin, raffleId, raffle.title, savedResult.winner_participant_id, savedResult.winner_user_id);
+      return new Response(JSON.stringify({
+        ok: true,
+        resumed: true,
+        winner: { id: savedResult.winner_participant_id, ticket_number: savedResult.winner_ticket, user_id: savedResult.winner_user_id },
+      }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
     const [{ count: winnersSoFar }, { count: revealedSoFar }] = await Promise.all([
       supabaseAdmin.from("participants").select("id", { count: "exact", head: true }).eq("raffle_id", raffleId).eq("status", "winner"),
@@ -193,18 +231,17 @@ Deno.serve(async (req) => {
       draw_index: drawIndex,
       formula,
     });
-    if (resErr) throw resErr;
+    if (resErr) {
+      // Sem resultado gravado o seed nunca foi entregue: reabre o compromisso para se poder repetir.
+      await supabaseAdmin
+        .from("raffle_draw_commits")
+        .update({ status: "committed", revealed_at: null })
+        .eq("id", commit.id)
+        .eq("status", "revealed");
+      throw resErr;
+    }
 
-    // ── Coroar vencedor + completar sorteio
-    await supabaseAdmin.from("participants").update({ status: "winner" }).eq("id", winner.id);
-    await supabaseAdmin.from("raffles").update({ status: "completed" }).eq("id", raffleId);
-    await supabaseAdmin.from("luck_points").insert({
-      user_id: winner.user_id,
-      points: 500,
-      action: "bonus",
-      description: `Vencedor do sorteio (provably fair): ${raffle.title}`,
-      raffle_id: raffleId,
-    });
+    await crownWinner(supabaseAdmin, raffleId, raffle.title, winner.id, winner.user_id);
 
     return new Response(JSON.stringify({
       ok: true,

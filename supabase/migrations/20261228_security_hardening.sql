@@ -145,9 +145,11 @@ STABLE
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
-  SELECT _user_id IS NOT NULL AND EXISTS (
-    SELECT 1 FROM public.user_roles WHERE user_id = _user_id AND role IN ('admin', 'superadmin')
-  )
+  SELECT _user_id IS NOT NULL
+    AND (_user_id = auth.uid() OR COALESCE(auth.role(), 'service_role') NOT IN ('anon', 'authenticated'))
+    AND EXISTS (
+      SELECT 1 FROM public.user_roles WHERE user_id = _user_id AND role IN ('admin', 'superadmin')
+    )
 $$;
 REVOKE EXECUTE ON FUNCTION public.bateu_is_staff(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bateu_is_staff(uuid) TO authenticated, service_role;
@@ -164,7 +166,7 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $$
 BEGIN
-  IF public.bateu_trusted_write() THEN
+  IF public.bateu_trusted_write() OR public.bateu_is_staff(auth.uid()) THEN
     RETURN NEW;
   END IF;
   IF NEW.raffle_id IS DISTINCT FROM OLD.raffle_id
@@ -183,6 +185,12 @@ BEGIN
      AND OLD.payment_method = 'paypal' THEN
     RAISE EXCEPTION 'Pagamentos PayPal são confirmados só pelo PayPal' USING ERRCODE = '42501';
   END IF;
+  -- Cancelar ou "despagar" bilhetes pagos de outros tirava-os do sorteio e
+  -- deixava o dono escolher o vencedor. O dono só aprova pagamentos pendentes.
+  IF OLD.payment_status IN ('paid', 'completed', 'approved')
+     AND (NEW.status IS DISTINCT FROM OLD.status OR NEW.payment_status IS DISTINCT FROM OLD.payment_status) THEN
+    RAISE EXCEPTION 'Um bilhete pago só muda pelo suporte' USING ERRCODE = '42501';
+  END IF;
   RETURN NEW;
 END;
 $$;
@@ -191,6 +199,27 @@ DROP TRIGGER IF EXISTS guard_participant_update ON public.participants;
 CREATE TRIGGER guard_participant_update
   BEFORE UPDATE ON public.participants
   FOR EACH ROW EXECUTE FUNCTION public.guard_participant_update();
+
+CREATE OR REPLACE FUNCTION public.guard_participant_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF public.bateu_trusted_write() OR public.bateu_is_staff(auth.uid()) THEN
+    RETURN OLD;
+  END IF;
+  IF OLD.payment_status IN ('paid', 'completed', 'approved') OR OLD.status = 'winner' THEN
+    RAISE EXCEPTION 'Um bilhete pago só é removido pelo suporte' USING ERRCODE = '42501';
+  END IF;
+  RETURN OLD;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.guard_participant_delete() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS guard_participant_delete ON public.participants;
+CREATE TRIGGER guard_participant_delete
+  BEFORE DELETE ON public.participants
+  FOR EACH ROW EXECUTE FUNCTION public.guard_participant_delete();
 
 -- ─── 4. Sorteios (raffles) ───────────────────────────────────────────────
 -- O dono activava o próprio sorteio sem aprovação nem taxa, mexia em
@@ -260,6 +289,11 @@ BEGIN
     IF NEW.total_tickets < COALESCE(v_max_ticket, 0) THEN
       RAISE EXCEPTION 'O total de bilhetes não pode ficar abaixo de um bilhete já vendido' USING ERRCODE = '42501';
     END IF;
+  END IF;
+  -- As missões valem pontos (award_social_entry_points): ficam fixas depois da primeira participação.
+  IF NEW.social_actions IS DISTINCT FROM OLD.social_actions
+     AND EXISTS (SELECT 1 FROM public.social_raffle_entries e WHERE e.raffle_id = OLD.id) THEN
+    RAISE EXCEPTION 'As missões ficam fixas depois da primeira participação' USING ERRCODE = '42501';
   END IF;
   RETURN NEW;
 END;
@@ -507,8 +541,10 @@ BEGIN
     RETURN jsonb_build_object('ok', true, 'points', 0, 'already_awarded', true);
   END IF;
 
-  v_actions := CASE WHEN jsonb_typeof(v_raffle.social_actions) = 'array'
-                    THEN jsonb_array_length(v_raffle.social_actions) ELSE 0 END;
+  -- Missões e provas são declaradas pelo participante; o tecto por sorteio
+  -- (uma vez, no máximo 10 missões = 150 pontos) limita o que se pode ganhar.
+  v_actions := LEAST(CASE WHEN jsonb_typeof(v_raffle.social_actions) = 'array'
+                          THEN jsonb_array_length(v_raffle.social_actions) ELSE 0 END, 10);
   v_done := CASE WHEN jsonb_typeof(v_entry.missions_completed) = 'array'
                  THEN jsonb_array_length(v_entry.missions_completed) ELSE 0 END;
   v_proofs := CASE WHEN jsonb_typeof(v_entry.proofs) = 'array'
@@ -531,9 +567,14 @@ REVOKE EXECUTE ON FUNCTION public.award_social_entry_points(uuid) FROM PUBLIC, a
 GRANT EXECUTE ON FUNCTION public.award_social_entry_points(uuid) TO authenticated;
 
 -- ─── 6. Roda da sorte: as sessões (prémios) só nascem na edge function ───
-DROP POLICY IF EXISTS "User insert own spin sessions" ON public.spin_wheel_sessions;
-DROP POLICY IF EXISTS "Users can create spin sessions" ON public.spin_wheel_sessions;
-REVOKE INSERT, UPDATE, DELETE ON public.spin_wheel_sessions FROM anon, authenticated;
+DO $$
+BEGIN
+  IF to_regclass('public.spin_wheel_sessions') IS NOT NULL THEN
+    DROP POLICY IF EXISTS "User insert own spin sessions" ON public.spin_wheel_sessions;
+    DROP POLICY IF EXISTS "Users can create spin sessions" ON public.spin_wheel_sessions;
+    REVOKE INSERT, UPDATE, DELETE ON public.spin_wheel_sessions FROM anon, authenticated;
+  END IF;
+END $$;
 
 -- ─── 7. Storage ──────────────────────────────────────────────────────────
 -- contest-media e white-label-logos aceitavam upload/overwrite em qualquer
@@ -544,10 +585,18 @@ DROP POLICY IF EXISTS "Allow authenticated updates to contest-media" ON storage.
 DROP POLICY IF EXISTS "Allow authenticated uploads to white-label-logos" ON storage.objects;
 DROP POLICY IF EXISTS "Allow authenticated updates to white-label-logos" ON storage.objects;
 
+-- Participações em <uid>/…; capas e patrocinadores em covers|sponsors|admin-covers/<uid>/….
 DROP POLICY IF EXISTS "Users can upload own contest media" ON storage.objects;
 CREATE POLICY "Users can upload own contest media" ON storage.objects
   FOR INSERT TO authenticated
-  WITH CHECK (bucket_id = 'contest-media' AND (storage.foldername(name))[1] = auth.uid()::text);
+  WITH CHECK (bucket_id = 'contest-media' AND (
+    (storage.foldername(name))[1] = auth.uid()::text
+    OR ((storage.foldername(name))[1] IN ('covers', 'sponsors')
+        AND (storage.foldername(name))[2] = auth.uid()::text)
+    OR ((storage.foldername(name))[1] = 'admin-covers'
+        AND (storage.foldername(name))[2] = auth.uid()::text
+        AND public.bateu_is_staff(auth.uid()))
+  ));
 
 -- O painel do CEO regional grava logótipos em <region_id>/…
 DROP POLICY IF EXISTS "Staff manage white-label logos" ON storage.objects;

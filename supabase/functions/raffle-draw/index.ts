@@ -266,13 +266,21 @@ Deno.serve(async (req) => {
       formula,
     });
     if (resErr) {
-      // Sem resultado gravado o seed nunca foi entregue: reabre o compromisso para se poder repetir.
-      await supabaseAdmin
-        .from("raffle_draw_commits")
-        .update({ status: "committed", revealed_at: null })
-        .eq("id", commit.id)
-        .eq("status", "revealed");
-      throw resErr;
+      // Um erro não prova que o resultado não ficou gravado. Só sem resultado confirmado é que o
+      // seed nunca foi entregue e o compromisso pode ser reaberto para se repetir.
+      const { count: savedCount, error: savedCheckErr } = await supabaseAdmin
+        .from("raffle_draw_results")
+        .select("id", { count: "exact", head: true })
+        .eq("commit_id", commit.id);
+      if (savedCheckErr) throw resErr;
+      if ((savedCount ?? 0) === 0) {
+        await supabaseAdmin
+          .from("raffle_draw_commits")
+          .update({ status: "committed", revealed_at: null })
+          .eq("id", commit.id)
+          .eq("status", "revealed");
+        throw resErr;
+      }
     }
 
     await finishFromResults(supabaseAdmin, raffleId, raffle.title, [{

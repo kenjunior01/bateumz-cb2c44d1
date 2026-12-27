@@ -189,8 +189,10 @@ Deno.serve(async (req) => {
         .select("id")
         .eq("id", sessionId)
         .maybeSingle();
-      if (!checkError && !saved) await releaseUnit(supabase, winningSegment.id);
-      throw new Error("Error saving spin session: " + sessionError.message);
+      if (checkError || !saved) {
+        if (!checkError) await releaseUnit(supabase, winningSegment.id);
+        throw new Error("Error saving spin session: " + sessionError.message);
+      }
     }
 
     // Count again after saving: of several simultaneous spins, any that land above the limit are undone.

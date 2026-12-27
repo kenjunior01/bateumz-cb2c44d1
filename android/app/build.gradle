@@ -18,19 +18,23 @@ android {
         ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:*.gz:*.br'
 
     }
+    // As passwords do keystore vêm só do ambiente: este repositório é público.
+    def bateuKeystorePass = System.getenv("BATEU_KEYSTORE_PASS")
     signingConfigs {
         release {
             storeFile file(System.getenv("BATEU_KEYSTORE") ?: '../keystore/bateu-release.keystore')
-            storePassword System.getenv("BATEU_KEYSTORE_PASS") ?: 'Bateu2026Secure'
+            storePassword bateuKeystorePass
             keyAlias System.getenv("BATEU_KEY_ALIAS") ?: 'bateu'
-            keyPassword System.getenv("BATEU_KEY_PASS") ?: 'Bateu2026Secure'
+            keyPassword System.getenv("BATEU_KEY_PASS") ?: bateuKeystorePass
         }
     }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.release
+            if (bateuKeystorePass) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

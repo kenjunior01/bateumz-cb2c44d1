@@ -19,6 +19,7 @@ import { describeSignUpError } from "@/lib/authErrors";
 import mascotHappy from "@/assets/mascot-happy.png";
 import mascotExcited from "@/assets/mascot-excited.png";
 import mascotWinner from "@/assets/mascot-winner.png";
+import { caminhoInternoSeguro } from "@/lib/urlSegura";
 
 const STEP_COUNT = 4;
 
@@ -66,8 +67,7 @@ export default function Register() {
      internos, sem open-redirect). */
   const nextPath = (() => {
     try {
-      const p = new URLSearchParams(window.location.search).get("next");
-      if (p && p.startsWith("/") && !p.startsWith("//")) return p;
+      return caminhoInternoSeguro(new URLSearchParams(window.location.search).get("next"));
     } catch {}
     return null;
   })();
@@ -203,7 +203,7 @@ export default function Register() {
     const result = r.valor!;
     if (result.redirected) return;
     const error = result.error;
-    if (!error) { const n = localStorage.getItem('bateu_oauth_next'); localStorage.removeItem('bateu_oauth_next'); window.location.href = n || '/'; return; }
+    if (!error) { const n = caminhoInternoSeguro(localStorage.getItem('bateu_oauth_next')); localStorage.removeItem('bateu_oauth_next'); window.location.href = n || '/'; return; }
     setError(t("auth.oauth.erro", { provedor: rotulo, detalhe: (error as any)?.message ? ` (${(error as any).message})` : "" }));
     console.error("[oauth]", error);
     definirLoading(false);

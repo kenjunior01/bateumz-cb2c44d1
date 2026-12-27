@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import OptimizedImage from "@/components/OptimizedImage";
+import { abrirUrlExterna, caminhoInternoSeguro } from "@/lib/urlSegura";
 import {
   REACTION_EMOJIS, STORY_FILTERS, markStoryViewed, reactToStory,
   replyToStory, voteStoryInteraction, getStoryResults, getStoryViewers,
@@ -518,8 +519,9 @@ const StoryViewer = ({ groups, startGroup, onClose, onDeleted }: Props) => {
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.4 }}
             onClick={() => {
-              if (story.link_url?.startsWith("/")) navigate(story.link_url);
-              else window.open(story.link_url!, "_blank");
+              const interno = caminhoInternoSeguro(story.link_url);
+              if (interno) navigate(interno);
+              else abrirUrlExterna(story.link_url);
             }}
             className="absolute bottom-40 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-white text-black text-sm font-bold shadow-lg hover:scale-105 active:scale-95 transition-transform"
           >

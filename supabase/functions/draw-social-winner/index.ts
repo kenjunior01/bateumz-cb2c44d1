@@ -91,21 +91,43 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "No approved participants" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
+    // Claim the raffle first: a second call (or a concurrent one) cannot draw again.
+    const { data: claimed, error: claimErr } = await supabase
+      .from("raffles")
+      .update({ status: "completed" })
+      .eq("id", raffle_id)
+      .eq("status", "active")
+      .select("id");
+    if (claimErr) throw claimErr;
+    if (!claimed || claimed.length === 0) {
+      return new Response(JSON.stringify({ error: "Raffle is not active or was already drawn" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     const totalMissions = (raffle.social_actions || []).length;
     const winner = weightedRandomPick(entries as unknown as Entry[], totalMissions);
     const timestamp = new Date().toISOString();
 
-    // Update raffle status
-    await supabase.from("raffles").update({ status: "completed" }).eq("id", raffle_id);
-
-    // Award luck points to winner
-    await supabase.from("luck_points").insert({
+    // The winner is recorded by these points; if they are not saved, release the claim so the draw can be retried.
+    const { error: winErr } = await supabase.from("luck_points").insert({
       user_id: winner.user_id,
       action: "social_raffle_win",
       points: 500,
       description: `Vencedor do sorteio social: ${raffle.title}`,
       raffle_id: raffle_id,
     });
+    if (winErr) {
+      // An error response does not prove nothing was saved: reopen only when no winner row exists.
+      const { count: saved, error: checkErr } = await supabase
+        .from("luck_points")
+        .select("id", { count: "exact", head: true })
+        .eq("raffle_id", raffle_id)
+        .eq("action", "social_raffle_win");
+      if (checkErr) throw new Error(`Winner state unknown, contact support: ${winErr.message}`);
+      if ((saved ?? 0) === 0) {
+        await supabase.from("raffles").update({ status: "active" }).eq("id", raffle_id).eq("status", "completed");
+        throw winErr;
+      }
+    }
 
     // Notify winner
     await supabase.from("notifications").insert({

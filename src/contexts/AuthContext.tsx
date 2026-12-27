@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { caminhoInternoSeguro } from "@/lib/urlSegura";
 
 interface Profile {
   id: string;
@@ -131,26 +132,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (refCode) {
       localStorage.removeItem("sortex_ref");
       try {
-        const { data: referrerId } = await supabase.rpc("resolve_referral_code", { _code: refCode });
-        const referrer = referrerId ? { user_id: referrerId as string } : null;
-        if (referrer && referrer.user_id !== userId) {
-          await supabase.from("referrals").insert({
-            referrer_id: referrer.user_id,
-            referred_id: userId,
-            referral_code: refCode,
-            points_awarded: 50,
-          } as any);
-          await Promise.all([
-            supabase.from("luck_points").insert({
-              user_id: referrer.user_id, points: 50, action: "referral",
-              description: "Amigo convidado registou-se na plataforma",
-            }),
-            supabase.from("luck_points").insert({
-              user_id: userId, points: 50, action: "referral_bonus",
-              description: "Bónus de registo por convite de amigo",
-            }),
-          ]);
-        }
+        // O servidor valida o código, a idade da conta e paga 50 pontos a cada lado uma só vez.
+        await supabase.rpc("claim_referral", { p_code: refCode });
       } catch { /* ignore */ }
     }
   };
@@ -180,8 +163,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ]);
       await perfilComTeto;
       if (active) setLoading(false);
-      const oauthNext = localStorage.getItem("bateu_oauth_next");
-      if (oauthNext && oauthNext.startsWith("/") && !oauthNext.startsWith("//")) {
+      const oauthNextBruto = localStorage.getItem("bateu_oauth_next");
+      const oauthNext = caminhoInternoSeguro(oauthNextBruto);
+      if (oauthNextBruto !== null && !oauthNext) localStorage.removeItem("bateu_oauth_next");
+      if (oauthNext) {
         localStorage.removeItem("bateu_oauth_next");
         if (window.location.pathname !== oauthNext) window.location.assign(oauthNext);
       }

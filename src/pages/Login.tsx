@@ -15,6 +15,7 @@ import mascotHappy from "@/assets/mascot-happy.png";
 import mascotExcited from "@/assets/mascot-excited.png";
 import mascotWinner from "@/assets/mascot-winner.png";
 import mascotThinking from "@/assets/mascot-thinking.png";
+import { caminhoInternoSeguro } from "@/lib/urlSegura";
 
 const FLOATING_EMOJIS = ["🎯", "🏆", "🎁", "✨", "💎", "🎲"];
 
@@ -37,8 +38,7 @@ export default function Login() {
   const navigate = useNavigate();
   const nextPath = (() => {
     try {
-      const p = new URLSearchParams(window.location.search).get("next");
-      if (p && p.startsWith("/") && !p.startsWith("//")) return p;
+      return caminhoInternoSeguro(new URLSearchParams(window.location.search).get("next"));
     } catch {}
     return null;
   })();
@@ -162,7 +162,7 @@ export default function Login() {
     const result = r.valor!;
     if (result.redirected) return; // o provedor assumiu a navegação
     const error = result.error;
-    if (!error) { const n = localStorage.getItem('bateu_oauth_next'); localStorage.removeItem('bateu_oauth_next'); window.location.href = n || '/'; return; }
+    if (!error) { const n = caminhoInternoSeguro(localStorage.getItem('bateu_oauth_next')); localStorage.removeItem('bateu_oauth_next'); window.location.href = n || '/'; return; }
     setError(t("auth.oauth.erro", { provedor: rotulo, detalhe: (error as any)?.message ? ` (${(error as any).message})` : "" }));
     console.error("[oauth]", error);
     definirLoading(false);

@@ -3755,6 +3755,7 @@ export type Database = {
         Args: { p_reason: string; p_region_id: string; p_related_id?: string }
         Returns: Json
       }
+      award_social_entry_points: { Args: { p_entry_id: string }; Returns: Json }
       can_admin_country: {
         Args: { _country: string; _user_id: string }
         Returns: boolean
@@ -3767,11 +3768,13 @@ export type Database = {
         }
         Returns: Json
       }
+      claim_referral: { Args: { p_code: string }; Returns: Json }
       confirm_live_attendance: { Args: { p_visit_id: string }; Returns: Json }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
       }
+      draw_raffle_winners: { Args: { p_raffle_id: string }; Returns: Json }
       email_queue_dispatch: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -3924,6 +3927,7 @@ export type Database = {
         }
         Returns: Json
       }
+      redeem_reward: { Args: { p_reward_id: string }; Returns: Json }
       refresh_daily_analytics: {
         Args: { p_date?: string; p_user_id: string }
         Returns: undefined

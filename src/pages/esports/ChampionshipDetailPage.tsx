@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { useAuth } from '@/contexts/AuthContext';
+import { urlEmbedSegura, urlExternaSegura } from '@/lib/urlSegura';
 import { supabase } from '@/integrations/supabase/client';
 import {
   getChampionshipBySlug,
@@ -407,11 +408,13 @@ export default function ChampionshipDetailPage() {
           </div>
         </div>
       </header>
-      {champ.stream_embed_url && (
+      {urlEmbedSegura(champ.stream_embed_url) && (
         <div className="max-w-7xl mx-auto px-4 -mt-4 relative z-20">
           <div className="rounded-xl overflow-hidden border border-white/10 shadow-2xl">
             <iframe
-              src={champ.stream_embed_url}
+              src={urlEmbedSegura(champ.stream_embed_url) ?? undefined}
+              sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+              referrerPolicy="strict-origin-when-cross-origin"
               className="w-full aspect-video"
               allowFullScreen
               allow="autoplay; encrypted-media"
@@ -850,7 +853,7 @@ export default function ChampionshipDetailPage() {
                 )}
                 {selectedMatch.replay_url && (
                   <Button variant="outline" size="sm" className="border-zinc-600 text-zinc-300" asChild>
-                    <a href={selectedMatch.replay_url} target="_blank" rel="noreferrer">
+                    <a href={urlExternaSegura(selectedMatch.replay_url) ?? undefined} target="_blank" rel="noreferrer">
                       <ExternalLink className="w-4 h-4 mr-1" /> Replay
                     </a>
                   </Button>

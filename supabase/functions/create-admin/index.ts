@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
       email: adminEmail,
       password: adminPassword,
       email_confirm: true,
-      user_metadata: { display_name: "Administrador Bateu", role: "admin" },
+      user_metadata: { display_name: "Administrador Bateu" },
     });
 
     if (authError) {
@@ -71,6 +71,13 @@ Deno.serve(async (req) => {
       }
       throw authError;
     }
+
+    // O trigger de registo só atribui 'user'/'business'; o papel de admin é
+    // concedido aqui, depois de confirmado que quem chama é superadmin.
+    const { error: roleError } = await supabase
+      .from("user_roles")
+      .insert({ user_id: authData.user.id, role: "admin" });
+    if (roleError) throw roleError;
 
     return new Response(JSON.stringify({ 
       success: true, 

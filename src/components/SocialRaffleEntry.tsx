@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { abrirUrlExterna } from "@/lib/urlSegura";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -144,7 +145,7 @@ export default function SocialRaffleEntry({ raffleId, socialActions, totalTicket
   const handleAction = async (action: SocialAction) => {
     const actionKey = `${action.platform}_${action.action}`;
     if (completedActions.includes(actionKey)) return;
-    if (action.url) window.open(action.url, "_blank");
+    if (action.url) abrirUrlExterna(action.url);
 
     setAnimatingAction(actionKey);
     await new Promise((r) => setTimeout(r, 1500));
@@ -212,6 +213,7 @@ export default function SocialRaffleEntry({ raffleId, socialActions, totalTicket
       ticket_number: selectedNumber,
     };
 
+    let entryId: string | null = entry?.id ?? null;
     if (!entry) {
       const { data, error } = await (supabase as any)
         .from("social_raffle_entries")
@@ -220,6 +222,7 @@ export default function SocialRaffleEntry({ raffleId, socialActions, totalTicket
         .single();
       if (error) { toast.error("Erro ao registar participação: " + error.message); setSubmitting(false); return; }
       setEntry(data);
+      entryId = data?.id ?? null;
     } else {
       const { error } = await (supabase as any)
         .from("social_raffle_entries")
@@ -238,18 +241,10 @@ export default function SocialRaffleEntry({ raffleId, socialActions, totalTicket
       setEntry({ ...entry, ...entryData });
     }
 
-    // Award luck points (base + proof bonus)
-    const bonusPoints = (progressPct === 100 ? 50 : 25) + proofBonusPoints;
-    await supabase.from("luck_points").insert({
-      user_id: user.id,
-      points: bonusPoints,
-      action: "social_engagement",
-      description: `Completou ${socialActions.length} missões sociais — Nível ${tier.label}${hasAnyProofs ? ` (+${proofBonusPoints} bónus por comprovativos)` : ""}`,
-      raffle_id: raffleId,
-    });
-
-    // Update sold_tickets count
-    await supabase.from("raffles").update({ sold_tickets: participantCount + 1 }).eq("id", raffleId);
+    // Pontos calculados no servidor a partir da participação gravada (uma vez por sorteio)
+    if (entryId) {
+      await supabase.rpc("award_social_entry_points", { p_entry_id: entryId });
+    }
 
     setParticipantCount(prev => prev + 1);
     setSoldNumbers(prev => [...prev, selectedNumber]);

@@ -61,9 +61,42 @@ Deno.serve(async (req) => {
     );
 
     // Get raffle details including ticket price
-    const { data: raffle } = await admin.from('raffles').select('id,business_user_id,title,currency,sold_tickets,ticket_price').eq('id', raffle_id).single();
+    const { data: raffle } = await admin
+      .from('raffles')
+      .select('id,business_user_id,title,currency,sold_tickets,ticket_price,status,end_date,total_tickets,max_tickets_per_user,raffle_type')
+      .eq('id', raffle_id)
+      .single();
     if (!raffle) {
       return new Response(JSON.stringify({ error: 'Raffle not found' }), { status: 404, headers: corsHeaders });
+    }
+
+    // Validate everything that could make the ticket insert fail BEFORE taking the money.
+    if (raffle.status !== 'active' || (raffle.end_date && new Date(raffle.end_date).getTime() <= Date.now())) {
+      return new Response(JSON.stringify({ error: 'Raffle is not open for sales' }), { status: 409, headers: corsHeaders });
+    }
+    if (!(Number(raffle.ticket_price) > 0) || raffle.raffle_type === 'points') {
+      return new Response(JSON.stringify({ error: 'Raffle is not sold for money' }), { status: 400, headers: corsHeaders });
+    }
+    if (tickets.some((n) => n > Number(raffle.total_tickets || 0))) {
+      return new Response(JSON.stringify({ error: 'Invalid ticket numbers' }), { status: 400, headers: corsHeaders });
+    }
+    const { data: taken } = await admin
+      .from('participants')
+      .select('ticket_number')
+      .eq('raffle_id', raffle_id)
+      .in('ticket_number', tickets);
+    if (taken && taken.length > 0) {
+      return new Response(JSON.stringify({ error: 'Tickets already taken', tickets: taken.map((t) => t.ticket_number) }), { status: 409, headers: corsHeaders });
+    }
+    if (raffle.max_tickets_per_user) {
+      const { count: owned } = await admin
+        .from('participants')
+        .select('id', { count: 'exact', head: true })
+        .eq('raffle_id', raffle_id)
+        .eq('user_id', userId);
+      if ((owned ?? 0) + tickets.length > Number(raffle.max_tickets_per_user)) {
+        return new Response(JSON.stringify({ error: 'Ticket limit per user exceeded' }), { status: 409, headers: corsHeaders });
+      }
     }
     const currency = (raffle?.currency || 'USD').toUpperCase();
     
@@ -122,9 +155,55 @@ Deno.serve(async (req) => {
     }));
 
     const { error: insErr } = await admin.from('participants').insert(rows);
-    if (insErr) return new Response(JSON.stringify({ error: 'Insert failed', detail: insErr.message }), { status: 500, headers: corsHeaders });
+    // An error response does not prove the insert rolled back (e.g. a lost
+    // response), so only refund after confirming no ticket of this order exists.
+    let stored = 0;
+    if (insErr) {
+      const { count, error: checkErr } = await admin
+        .from('participants')
+        .select('id', { count: 'exact', head: true })
+        .eq('raffle_id', raffle_id)
+        .eq('paypal_order_id', order_id);
+      if (checkErr) {
+        console.error('Ticket insert outcome unknown; manual review needed', order_id, captureId, insErr.message, checkErr.message);
+        return new Response(
+          JSON.stringify({ error: 'Payment captured but ticket status is unknown. Contact support.', order_id }),
+          { status: 500, headers: corsHeaders },
+        );
+      }
+      stored = count ?? 0;
+      if (stored > 0 && stored !== rows.length) {
+        console.error('Partial ticket insert; manual review needed', order_id, captureId, stored, rows.length);
+        return new Response(
+          JSON.stringify({ error: 'Payment captured but tickets were partially saved. Contact support.', order_id }),
+          { status: 500, headers: corsHeaders },
+        );
+      }
+    }
+    if (insErr && stored === 0) {
+      // A concurrent buyer took one of the numbers between validation and capture
+      // (UNIQUE raffle_id+ticket_number). Never keep money without tickets.
+      let refunded = false;
+      if (captureId) {
+        const refundRes = await fetch(`${PAYPAL_BASE}/v2/payments/captures/${captureId}/refund`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        refunded = refundRes.ok;
+        if (!refunded) console.error('PayPal refund failed', captureId, await refundRes.text());
+      }
+      return new Response(
+        JSON.stringify({ error: 'Tickets unavailable', refunded, detail: insErr.message }),
+        { status: 409, headers: corsHeaders },
+      );
+    }
 
-    await admin.from('raffles').update({ sold_tickets: (raffle?.sold_tickets ?? 0) + rows.length }).eq('id', raffle_id);
+    const { count: soldNow } = await admin
+      .from('participants')
+      .select('id', { count: 'exact', head: true })
+      .eq('raffle_id', raffle_id);
+    await admin.from('raffles').update({ sold_tickets: soldNow ?? (raffle.sold_tickets ?? 0) + rows.length }).eq('id', raffle_id);
 
     // ═══ ECOSSISTEMA v14 — ganho do criador com comissão da plataforma ═══
     // gross = valor pago; fee = % configurada em platform_settings.commissions.raffle (default 5%)

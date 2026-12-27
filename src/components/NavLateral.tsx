@@ -44,6 +44,10 @@ function lerFechados(): Set<IdGrupo> {
   }
 }
 
+function guardarFechados(fechados: Set<IdGrupo>) {
+  try { localStorage.setItem(CHAVE_FECHADOS, JSON.stringify([...fechados])); } catch { /* armazenamento indisponível */ }
+}
+
 const estiloAcento = (acento: string) => ({ "--nav-acento": acento }) as CSSProperties;
 
 export default function NavLateral() {
@@ -68,7 +72,27 @@ export default function NavLateral() {
     return () => { html.classList.remove("com-nav-lateral", "nav-lateral-aberta"); };
   }, [ativa, recolhida]);
 
-  useEffect(() => { setPainelAberto(false); }, [location.pathname, location.search]);
+  useEffect(() => { setPainelAberto(false); }, [location.pathname, location.search, largo]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const aoMudar = () => setPainelAberto(false);
+    mq.addEventListener("change", aoMudar);
+    return () => mq.removeEventListener("change", aoMudar);
+  }, []);
+
+  /* a secção da página actual abre de facto (e fica guardada aberta), para o título
+     dela continuar a recolher e expandir como as outras */
+  useEffect(() => {
+    if (!grupoAtual) return;
+    setFechados((antes) => {
+      if (!antes.has(grupoAtual)) return antes;
+      const novo = new Set(antes);
+      novo.delete(grupoAtual);
+      guardarFechados(novo);
+      return novo;
+    });
+  }, [grupoAtual]);
 
   useEffect(() => {
     if (!painelAberto) return;
@@ -101,7 +125,7 @@ export default function NavLateral() {
     setFechados((antes) => {
       const novo = new Set(antes);
       if (novo.has(id)) novo.delete(id); else novo.add(id);
-      try { localStorage.setItem(CHAVE_FECHADOS, JSON.stringify([...novo])); } catch { /* armazenamento indisponível */ }
+      guardarFechados(novo);
       return novo;
     });
   };
@@ -209,7 +233,7 @@ export default function NavLateral() {
                 <SeccaoGrupo
                   key={grupo.id}
                   grupo={grupo}
-                  aberta={grupo.id === grupoAtual || !fechados.has(grupo.id)}
+                  aberta={!fechados.has(grupo.id)}
                   onAlternar={() => alternarGrupo(grupo.id)}
                   t={t}
                 >

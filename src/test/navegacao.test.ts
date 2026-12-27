@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DESTINOS_RAIL, GRUPOS_NAV, MUNDOS, destinoDe, entradasDoRole, grupoDaRota, notificacoesDoRole, painelDoRole, rotaAtiva, semNavGlobal } from "@/lib/navegacao";
+import { DESTINOS_RAIL, GRUPOS_NAV, MUNDOS, destinoAtual, destinoDe, entradasDoRole, grupoDaRota, notificacoesDoRole, painelDoRole, rotaAtiva, semNavGlobal } from "@/lib/navegacao";
 
 describe("navegação partilhada", () => {
   it("leva cada tipo de conta ao painel que o ProtectedRoute aceita", () => {
@@ -58,6 +58,13 @@ describe("navegação partilhada", () => {
     const activos = (search: string) => todos.filter((i) => rotaAtiva("/marketplace", i, search)).length;
     expect(activos("")).toBe(1);
     expect(activos("?tab=raffles")).toBe(1);
+    expect(rotaAtiva("/marketplace", sorteios, "?filter=cheap")).toBe(true);
+    expect(rotaAtiva("/marketplace", mercado, "?filter=cheap")).toBe(false);
+    expect(rotaAtiva("/marketplace", sorteios, "?xtab=raffles")).toBe(false);
+    expect(activos("?filter=cheap")).toBe(1);
+    expect(destinoAtual("/marketplace", "?filter=cheap")).toBe("/marketplace?tab=raffles");
+    expect(destinoAtual("/marketplace", "?filter=new")).toBe("/marketplace");
+    expect(destinoAtual("/leiloes", "")).toBe("/leiloes");
   });
 
   it("abre o mundo da página actual", () => {

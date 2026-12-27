@@ -1,4 +1,4 @@
-import { useState, useEffect, type CSSProperties } from "react";
+import { useState, useEffect, useRef, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { motion, AnimatePresence, useDragControls, type PanInfo } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -14,7 +14,7 @@ import { abrirBuscaGlobal } from "@/components/search/GlobalSearch";
 import { supabase } from "@/integrations/supabase/client";
 import { useContagensMenu } from "@/hooks/useContagensMenu";
 import {
-  GRUPOS_NAV, destinoDe, entradasDoRole, grupoDaRota, notificacoesDoRole, painelDoRole, rotaAtiva,
+  GRUPOS_NAV, destinoAtual, destinoDe, entradasDoRole, grupoDaRota, notificacoesDoRole, painelDoRole, rotaAtiva,
   type GrupoNav, type IdGrupo, type ItemNav,
 } from "@/lib/navegacao";
 
@@ -41,12 +41,12 @@ function trackPageVisit(path: string) {
 
 export function useTrackRecentPages() {
   const location = useLocation();
-  useEffect(() => { trackPageVisit(location.pathname); }, [location.pathname]);
+  const chave = destinoAtual(location.pathname, location.search);
+  useEffect(() => { trackPageVisit(chave); }, [chave]);
 }
 
-/* recentes guardam só o pathname: os itens com query (sorteios) ficam de fora */
 const ROUTE_META: Record<string, ItemNav> = {
-  ...Object.fromEntries(GRUPOS_NAV.flatMap((g) => g.items.filter((i) => !i.query).map((i) => [i.href, i]))),
+  ...Object.fromEntries(GRUPOS_NAV.flatMap((g) => g.items).map((i) => [destinoDe(i), i])),
   "/lives-agora": { href: "/lives-agora", icon: Radio, labelKey: "mob.liveNow" },
   "/prestacoes/catalogo": { href: "/prestacoes/catalogo", icon: CreditCard, labelKey: "menu.installments" },
 };
@@ -79,7 +79,16 @@ export default function MobileMenuDrawer() {
      páginas pesadas demoram a montar e a folha ficaria por cima da página nova */
   const [escondida, setEscondida] = useState(false);
 
-  useEffect(() => { setMenuOpen(false); }, [location.pathname, setMenuOpen]);
+  const folhaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { setMenuOpen(false); }, [location.pathname, location.search, setMenuOpen]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const aoMudar = () => { if (mq.matches) setMenuOpen(false); };
+    mq.addEventListener("change", aoMudar);
+    return () => mq.removeEventListener("change", aoMudar);
+  }, [setMenuOpen]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -90,9 +99,26 @@ export default function MobileMenuDrawer() {
       const raw = sessionStorage.getItem(RECENT_PAGES_KEY);
       setRecentPages(raw ? JSON.parse(raw) : []);
     } catch { /* noop */ }
-    const aoTeclar = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    /* diálogo modal: o foco entra na folha, fica preso nela e volta a quem a abriu */
+    const anterior = document.activeElement as HTMLElement | null;
+    const entrada = requestAnimationFrame(() => folhaRef.current?.querySelector<HTMLElement>("[data-testid='menu-pesquisar']")?.focus());
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setMenuOpen(false); return; }
+      if (e.key !== "Tab" || !folhaRef.current) return;
+      const focaveis = [...folhaRef.current.querySelectorAll<HTMLElement>("button, a[href], input, select, [tabindex]:not([tabindex='-1'])")]
+        .filter((el) => !el.hasAttribute("disabled") && el.offsetParent !== null);
+      if (!focaveis.length) return;
+      const primeiro = focaveis[0], ultimo = focaveis[focaveis.length - 1];
+      const dentro = folhaRef.current.contains(document.activeElement);
+      if (e.shiftKey && (document.activeElement === primeiro || !dentro)) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && (document.activeElement === ultimo || !dentro)) { e.preventDefault(); primeiro.focus(); }
+    };
     window.addEventListener("keydown", aoTeclar);
-    return () => window.removeEventListener("keydown", aoTeclar);
+    return () => {
+      cancelAnimationFrame(entrada);
+      window.removeEventListener("keydown", aoTeclar);
+      if (anterior && document.contains(anterior)) anterior.focus({ preventScroll: true });
+    };
     // abre no mundo da página actual sempre que a folha abre
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menuOpen]);
@@ -134,7 +160,7 @@ export default function MobileMenuDrawer() {
   const ajuda = GRUPOS_NAV.find((g) => g.id === "ajuda")!;
   const entradasPainel = user ? entradasDoRole(role).filter((e) => e.href !== "/profile") : [];
   const saudacao = role === "admin" || role === "superadmin" ? t("mob.admin") : role === "business" ? t("mob.business") : role === "regional_manager" ? t("navx.painel.regional") : t("mob.hiUser");
-  const recentes = recentPages.filter((p) => ROUTE_META[p] && p !== location.pathname);
+  const recentes = recentPages.filter((p) => ROUTE_META[p] && p !== destinoAtual(location.pathname, location.search));
   const contagem = (item: ItemNav) => (item.live ? aoVivo : item.href === "/leiloes" ? leiloes : 0);
   const destaque = DESTAQUE[grupo.id];
 
@@ -155,6 +181,7 @@ export default function MobileMenuDrawer() {
 
           <motion.div
             key="mob-drawer"
+            ref={folhaRef}
             role="dialog"
             aria-modal="true"
             aria-label={t("mob.menu")}

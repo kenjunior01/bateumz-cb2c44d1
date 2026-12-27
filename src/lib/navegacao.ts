@@ -16,8 +16,10 @@ export type ItemNav = {
   tambem?: string[];
   /** query que faz parte do destino (ex.: sorteios = /marketplace?tab=raffles) */
   query?: string;
-  /** não acende quando a URL tem esta query (deixa-a para o item que a usa) */
-  naoCom?: string;
+  /** outras queries que também acendem o item (links antigos que levam ao mesmo filtro) */
+  consultas?: string[];
+  /** não acende quando a URL tem uma destas queries (ficam para o item que as usa) */
+  naoCom?: string[];
   /** cor própria (HSL sem hsl()) quando o nicho pede outra emoção que a do grupo */
   acento?: string;
 };
@@ -35,6 +37,9 @@ export type GrupoNav = {
   items: ItemNav[];
   requerSessao?: boolean;
 };
+
+/* o Marketplace mostra só sorteios com ?tab=raffles e com o link antigo ?filter=cheap */
+const CONSULTAS_SORTEIOS = ["tab=raffles", "filter=cheap"];
 
 const ACENTO_LEILAO = "28 95% 56%";
 const ACENTO_LIVE = "350 89% 62%";
@@ -64,7 +69,7 @@ export const GRUPOS_NAV: GrupoNav[] = [
     acento: "43 96% 56%",
     inicio: "/concursos",
     items: [
-      { href: "/marketplace", query: "tab=raffles", labelKey: "navx.sorteios", descKey: "navd.sorteios", icon: Ticket },
+      { href: "/marketplace", query: "tab=raffles", consultas: CONSULTAS_SORTEIOS, labelKey: "navx.sorteios", descKey: "navd.sorteios", icon: Ticket },
       { href: "/concursos", labelKey: "menu.contests", descKey: "navd.concursos", icon: Trophy },
       { href: "/instant-win", labelKey: "menu.instantWin", descKey: "navd.instantwin", icon: Sparkles },
       { href: "/premios", labelKey: "nav.quick.premios", descKey: "navd.premios", icon: Gift },
@@ -79,7 +84,7 @@ export const GRUPOS_NAV: GrupoNav[] = [
     acento: "199 89% 56%",
     inicio: "/marketplace",
     items: [
-      { href: "/marketplace", naoCom: "tab=raffles", labelKey: "menu.marketplace", descKey: "navd.mercado", icon: Store, tambem: ["/raffle"] },
+      { href: "/marketplace", naoCom: CONSULTAS_SORTEIOS, labelKey: "menu.marketplace", descKey: "navd.mercado", icon: Store, tambem: ["/raffle"] },
       { href: "/leiloes", labelKey: "navx.leiloes", descKey: "navd.leiloes", icon: Gavel, acento: ACENTO_LEILAO },
       { href: "/prestacoes", labelKey: "menu.installments", descKey: "navd.prestacoes", icon: CreditCard },
       { href: "/alienacao", labelKey: "navx.alienacao", descKey: "navd.alienacao", icon: KeyRound },
@@ -135,12 +140,20 @@ export function destinoDe(item: Pick<ItemNav, "href" | "query">): string {
   return item.query ? `${item.href}?${item.query}` : item.href;
 }
 
-export function rotaAtiva(pathname: string, item: Pick<ItemNav, "href" | "tambem" | "query" | "naoCom">, search = ""): boolean {
+export function rotaAtiva(pathname: string, item: Pick<ItemNav, "href" | "tambem" | "query" | "consultas" | "naoCom">, search = ""): boolean {
   const casa = (href: string) =>
     href === "/" ? pathname === "/" : href.endsWith("/") ? pathname.startsWith(href) : pathname === href || pathname.startsWith(href + "/");
-  if (item.query) return casa(item.href) && search.includes(item.query);
-  if (item.naoCom && search.includes(item.naoCom)) return false;
+  const params = new URLSearchParams(search);
+  const temQuery = (q: string) => { const [k, v] = q.split("="); return params.get(k) === v; };
+  if (item.query) return casa(item.href) && (item.consultas ?? [item.query]).some(temQuery);
+  if (item.naoCom?.some(temQuery)) return false;
   return casa(item.href) || (item.tambem ?? []).some(casa);
+}
+
+/** Destino do mapa que corresponde à URL actual, com a query quando ela distingue o item (recentes). */
+export function destinoAtual(pathname: string, search = ""): string {
+  const comQuery = GRUPOS_NAV.flatMap((g) => g.items).find((i) => i.query && rotaAtiva(pathname, i, search));
+  return comQuery ? destinoDe(comQuery) : pathname;
 }
 
 /** Grupo da página actual (abre esse separador / secção por defeito). */

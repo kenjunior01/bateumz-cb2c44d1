@@ -245,6 +245,9 @@ Deno.serve(async (req) => {
     if (!commit) {
       return new Response(JSON.stringify({ error: "Sem compromisso aberto — chama phase=commit primeiro" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
+    if (String(commit.client_seed).endsWith(":auto")) {
+      return new Response(JSON.stringify({ error: "Sorteio automático interrompido — contacta o suporte" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     const { data: seedRow } = await supabaseAdmin
       .from("raffle_draw_seeds")

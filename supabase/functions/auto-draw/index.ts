@@ -112,10 +112,11 @@ Deno.serve(async (req) => {
       // REA provably-fair: commit do seed → apuramento HMAC-SHA256 server-side
       const serverSeed = randomSeedHex();
       const serverSeedHash = await sha256Hex(serverSeed);
-      const clientSeed = `bateu:${raffle.id}`;
-      // Um compromisso já publicado (sorteio ao vivo em curso, ou uma corrida anterior que não chegou
-      // a coroar) pertence a esse sorteio: o automático não sorteia por cima. Um compromisso aberto e
-      // sem resultados pode ser terminado pelo sorteio ao vivo (raffle-draw).
+      // O sufixo ":auto" marca o compromisso como automático: o sorteio ao vivo (raffle-draw) apura um
+      // único vencedor com outra fórmula, por isso recusa revelá-lo.
+      const clientSeed = `bateu:${raffle.id}:auto`;
+      // Um compromisso já publicado (sorteio ao vivo em curso, ou uma corrida anterior interrompida)
+      // pertence a esse sorteio: o automático não sorteia por cima.
       const { data: existingCommit, error: existingErr } = await supabase
         .from("raffle_draw_commits")
         .select("id")

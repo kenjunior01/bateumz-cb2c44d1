@@ -101,6 +101,7 @@ Deno.serve(async (req) => {
         .select("id, ticket_number, user_id")
         .eq("raffle_id", raffle.id)
         .eq("status", "active")
+        .in("payment_status", ["paid", "completed", "approved"])
         .order("ticket_number", { ascending: true });
 
       if (!participants || participants.length === 0) {

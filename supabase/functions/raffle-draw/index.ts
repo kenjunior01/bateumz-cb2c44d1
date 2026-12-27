@@ -78,12 +78,25 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "Sem permissão para sortear este sorteio" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    // ── Participantes elegíveis
+    // ── Um sorteio só é apurado uma vez: sem repetir até sair o vencedor desejado
+    if (raffle.status !== "active") {
+      return new Response(JSON.stringify({ error: `Sorteio não está activo (estado: ${raffle.status})` }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const [{ count: winnersSoFar }, { count: revealedSoFar }] = await Promise.all([
+      supabaseAdmin.from("participants").select("id", { count: "exact", head: true }).eq("raffle_id", raffleId).eq("status", "winner"),
+      supabaseAdmin.from("raffle_draw_commits").select("id", { count: "exact", head: true }).eq("raffle_id", raffleId).eq("status", "revealed"),
+    ]);
+    if ((winnersSoFar ?? 0) > 0 || (revealedSoFar ?? 0) > 0) {
+      return new Response(JSON.stringify({ error: "Este sorteio já foi apurado" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    // ── Participantes elegíveis: só bilhetes pagos
     const { data: participants } = await supabaseAdmin
       .from("participants")
       .select("id, ticket_number, user_id")
       .eq("raffle_id", raffleId)
       .eq("status", "active")
+      .in("payment_status", ["paid", "completed", "approved"])
       .order("ticket_number", { ascending: true });
     if (!participants || participants.length === 0) {
       return new Response(JSON.stringify({ error: "Sem participantes elegíveis" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -157,6 +170,18 @@ Deno.serve(async (req) => {
 
     // ── Registar resultado
     const formula = `index = BigInt("0x" + HMAC-SHA256(server_seed, "${commit.client_seed}:${commit.nonce}").slice(0, 13)) mod ${participants.length}`;
+    // Fecha o compromisso antes de gravar: dois "reveal" em simultâneo não geram dois vencedores.
+    const { data: closed, error: closeErr } = await supabaseAdmin
+      .from("raffle_draw_commits")
+      .update({ status: "revealed", revealed_at: new Date().toISOString() })
+      .eq("id", commit.id)
+      .eq("status", "committed")
+      .select("id");
+    if (closeErr) throw closeErr;
+    if (!closed || closed.length === 0) {
+      return new Response(JSON.stringify({ error: "Este sorteio já foi apurado" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     const { error: resErr } = await supabaseAdmin.from("raffle_draw_results").insert({
       commit_id: commit.id,
       raffle_id: raffleId,
@@ -169,7 +194,6 @@ Deno.serve(async (req) => {
       formula,
     });
     if (resErr) throw resErr;
-    await supabaseAdmin.from("raffle_draw_commits").update({ status: "revealed", revealed_at: new Date().toISOString() }).eq("id", commit.id);
 
     // ── Coroar vencedor + completar sorteio
     await supabaseAdmin.from("participants").update({ status: "winner" }).eq("id", winner.id);

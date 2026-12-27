@@ -91,12 +91,21 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "No approved participants" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
+    // Claim the raffle first: a second call (or a concurrent one) cannot draw again.
+    const { data: claimed, error: claimErr } = await supabase
+      .from("raffles")
+      .update({ status: "completed" })
+      .eq("id", raffle_id)
+      .eq("status", "active")
+      .select("id");
+    if (claimErr) throw claimErr;
+    if (!claimed || claimed.length === 0) {
+      return new Response(JSON.stringify({ error: "Raffle is not active or was already drawn" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     const totalMissions = (raffle.social_actions || []).length;
     const winner = weightedRandomPick(entries as unknown as Entry[], totalMissions);
     const timestamp = new Date().toISOString();
-
-    // Update raffle status
-    await supabase.from("raffles").update({ status: "completed" }).eq("id", raffle_id);
 
     // Award luck points to winner
     await supabase.from("luck_points").insert({

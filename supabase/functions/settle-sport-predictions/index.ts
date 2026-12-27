@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
         const payout = isWinner
           ? Math.floor((Number(p.stake) * distributable) / Math.max(winnersPool, 1))
           : 0;
-        const { error: upErr } = await supabase
+        const { data: settledRows, error: upErr } = await supabase
           .from("sport_predictions")
           .update({
             status: isWinner ? (outcome === "void" ? "void" : "won") : "lost",
@@ -165,8 +165,10 @@ Deno.serve(async (req) => {
             settled_at: new Date().toISOString(),
           })
           .eq("id", p.id)
-          .eq("status", "open");
-        if (upErr) continue;
+          .eq("status", "open")
+          .select("id");
+        // Só credita quem esta execução liquidou: duas execuções em paralelo não pagam duas vezes.
+        if (upErr || !settledRows || settledRows.length === 0) continue;
 
         if (payout > 0) {
           // Crédito na carteira de jogo (a mesma dos duelos P2P)
@@ -175,7 +177,9 @@ Deno.serve(async (req) => {
             .select("id, balance, total_won")
             .eq("user_id", p.user_id)
             .maybeSingle();
-          const credit = Number(p.stake) + payout; // devolve a aposta + prémio
+          // O payout já é a fatia do pool (que inclui a própria aposta); no
+          // "void" é exactamente a aposta. Somar a aposta outra vez criava dinheiro.
+          const credit = payout;
           const newBalance = Number(wallet?.balance ?? 0) + credit;
           await supabase
             .from("user_wallets")

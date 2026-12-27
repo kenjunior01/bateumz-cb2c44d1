@@ -5,6 +5,20 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const DAILY_SPIN_LIMIT = Math.max(1, Number(Deno.env.get("SPIN_WHEEL_DAILY_LIMIT") ?? "3") || 3);
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isUuid(value: unknown): value is string {
+  return typeof value === "string" && UUID_RE.test(value);
+}
+
+function secureRandom(): number {
+  const buf = new Uint32Array(2);
+  crypto.getRandomValues(buf);
+  // 53 random bits → uniform float in [0, 1)
+  return ((buf[0] >>> 5) * 67108864 + (buf[1] >>> 6)) / 9007199254740992;
+}
+
 async function getUserIdFromRequest(req: Request): Promise<string | null> {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.startsWith("Bearer ")) return null;
@@ -38,9 +52,9 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { wheel_id, region_id } = await req.json();
+    const { wheel_id, region_id } = await req.json().catch(() => ({}));
 
-    if (!wheel_id || !region_id) {
+    if (!isUuid(wheel_id) || !isUuid(region_id)) {
       return new Response(JSON.stringify({ error: "wheel_id and region_id are required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -49,14 +63,29 @@ Deno.serve(async (req) => {
 
     const { data: game, error: gameError } = await supabase
       .from("spin_wheel_games")
-      .select("id, spin_cost")
+      .select("id, spin_cost, is_active")
       .eq("id", wheel_id)
       .eq("is_published", true)
       .single();
 
-    if (gameError || !game) {
+    if (gameError || !game || game.is_active === false) {
       return new Response(JSON.stringify({ error: "Game not found" }), {
         status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const startOfDay = new Date();
+    startOfDay.setUTCHours(0, 0, 0, 0);
+    const { count: spinsToday } = await supabase
+      .from("spin_wheel_sessions")
+      .select("id", { count: "exact", head: true })
+      .eq("wheel_id", wheel_id)
+      .eq("user_id", userId)
+      .gte("created_at", startOfDay.toISOString());
+    if ((spinsToday ?? 0) >= DAILY_SPIN_LIMIT) {
+      return new Response(JSON.stringify({ error: "Daily spin limit reached" }), {
+        status: 429,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -84,16 +113,39 @@ Deno.serve(async (req) => {
       });
     }
 
-    const totalWeight = availableSegments.reduce((acc, s) => acc + (s.weight || 1), 0);
-    let random = Math.random() * totalWeight;
+    const totalWeight = availableSegments.reduce((acc, s) => acc + Math.max(s.weight || 1, 0), 0);
+    let random = secureRandom() * totalWeight;
     let winningSegment = availableSegments[0];
 
     for (const segment of availableSegments) {
-      random -= segment.weight || 1;
-      if (random <= 0) {
+      random -= Math.max(segment.weight || 1, 0);
+      if (random < 0) {
         winningSegment = segment;
         break;
       }
+    }
+
+    // Compare-and-swap on the counters so two simultaneous spins cannot both
+    // take the last unit of a capped prize.
+    const wonToday = winningSegment.current_wins_today || 0;
+    const wonTotal = winningSegment.current_wins_total || 0;
+    let claim = supabase
+      .from("spin_wheel_segments")
+      .update({ current_wins_today: wonToday + 1, current_wins_total: wonTotal + 1 })
+      .eq("id", winningSegment.id);
+    claim = winningSegment.current_wins_today === null
+      ? claim.is("current_wins_today", null)
+      : claim.eq("current_wins_today", wonToday);
+    claim = winningSegment.current_wins_total === null
+      ? claim.is("current_wins_total", null)
+      : claim.eq("current_wins_total", wonTotal);
+    const { data: claimed, error: claimError } = await claim.select("id");
+    if (claimError) throw new Error("Error updating prize counters: " + claimError.message);
+    if (!claimed || claimed.length === 0) {
+      return new Response(JSON.stringify({ error: "Prize just ran out, please spin again." }), {
+        status: 409,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const { error: sessionError } = await supabase.from("spin_wheel_sessions").insert({
@@ -109,11 +161,6 @@ Deno.serve(async (req) => {
     if (sessionError) {
       throw new Error("Error saving spin session: " + sessionError.message);
     }
-
-    await supabase
-      .from("spin_wheel_segments")
-      .update({ current_wins_total: (winningSegment.current_wins_total || 0) + 1 })
-      .eq("id", winningSegment.id);
 
     return new Response(JSON.stringify({
       success: true,

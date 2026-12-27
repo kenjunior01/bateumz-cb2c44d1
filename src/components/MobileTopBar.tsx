@@ -68,7 +68,7 @@ const MobileTopBar = () => {
   if (location.pathname.startsWith("/overlay")) return null;
 
   return (
-    <header className={"mob-topbar lg:hidden" + (scrolled ? " mob-topbar-scrolled" : "")}>
+    <header className={"mob-topbar lg:hidden" + (scrolled ? " mob-topbar-scrolled" : "")} data-device-nav="compact">
       <div className="flex items-center justify-between px-3 py-2">
         <Link to="/" className="flex items-center gap-2 shrink-0">
           <div className={"mob-topbar-logo " + (scrolled ? "mob-topbar-logo-sm" : "")}>

@@ -4,7 +4,6 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Helmet } from "react-helmet-async";
 import { Search, Gamepad2, Users, Zap, Swords, Radio, Flame, ChevronRight, TrendingUp, Globe, Info } from "lucide-react";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { COUNTRIES } from "@/lib/regions";
 import { useSoundEffects } from '@/hooks/useSoundEffects';
@@ -171,7 +170,7 @@ const AllGames = () => {
               <span className="text-xs font-bold" style={{ color: '#7d8590' }}><AnimatedNumber value={ALL_GAMES.length} /> JOGOS DISPONIVEIS</span>
             </motion.div>
 
-            <h1 className="text-3xl sm:text-4xl md:text-6xl font-black font-display tracking-tight mb-2 md:mb-3 jogos-glow-green">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black font-display tracking-tight mb-2 md:mb-3 jogos-glow-green">
               <ShimmerText colors={['#2ea043', '#58a6ff', '#f78166', '#2ea043']} speed={5}>Jogos Clássicos</ShimmerText>
             </h1>
             <p className="text-base mb-6 max-w-xl" style={{ color: '#7d8590' }}>

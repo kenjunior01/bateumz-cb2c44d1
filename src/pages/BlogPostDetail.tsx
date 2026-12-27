@@ -1,4 +1,5 @@
 import DOMPurify from "dompurify";
+import { restringirIframes } from "@/lib/html";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -272,12 +273,12 @@ export default function BlogPostDetail() {
   const enrichedContent = useMemo(() => {
     if (!post?.content) return "";
     const raw = toc.length > 0 ? injectAnchorIds(post.content, toc) : post.content;
-    return DOMPurify.sanitize(raw, {
+    return restringirIframes(DOMPurify.sanitize(raw, {
       ADD_TAGS: ["iframe"],
       ADD_ATTR: ["allow", "allowfullscreen", "frameborder", "target", "id"],
       FORBID_TAGS: ["script", "style", "form", "object", "embed"],
       FORBID_ATTR: ["onerror", "onload", "onclick"],
-    });
+    }));
   }, [post?.content, toc]);
 
 

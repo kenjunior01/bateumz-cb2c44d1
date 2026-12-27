@@ -6257,3 +6257,68 @@ html[data-contraste="alto"] :where(a, button, summary, [tabindex]):focus-visible
   .kart-chegada-flash { opacity: 0; } /* decorativo: nem aparece estático */
   .kart-ultima-anim { opacity: 1; transform: none; } /* o TEXTO continua honesto */
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   v100 — dispositivo + psicologia de área
+   Telemóvel: polegar, barra inferior, um foco.
+   Tablet: duas colunas, alvos maiores, menus da área à vista.
+   Desktop: vitrine larga, navbar completa.
+   Cores: ouro/violeta = esperança do prémio · âmbar = urgência do leilão
+   · ciano = confiança do mercado · verde = jogo · ciano/violeta = competição.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.area-mercado {
+  --area-bg: #070b12;
+  --area-accent: #22d3ee;
+  background:
+    radial-gradient(900px 420px at 12% -10%, rgba(34, 211, 238, 0.12), transparent 60%),
+    radial-gradient(700px 380px at 92% 8%, rgba(232, 121, 249, 0.10), transparent 58%),
+    #070b12;
+}
+
+.area-leiloes {
+  --area-bg: #060608;
+  --area-accent: #ff7b00;
+  background:
+    radial-gradient(800px 380px at 50% -12%, rgba(255, 123, 0, 0.16), transparent 62%),
+    #060608;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .mob-topbar {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .mob-topbar .flex.items-center.justify-between {
+    min-height: 56px;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  .mob-bottom-bar {
+    padding: 0 18px 8px;
+  }
+  .mob-bottom-bar-inner {
+    border-radius: 22px;
+    padding: 8px 10px 8px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .mob-bottom-tab-label,
+  .mob-world-fab-label {
+    font-size: 11px;
+  }
+  .area-jogos main,
+  .area-sorteios main,
+  .area-esports main,
+  .area-mercado main {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .area-mercado header h1,
+  .area-leiloes h1 {
+    letter-spacing: -0.03em;
+  }
+}

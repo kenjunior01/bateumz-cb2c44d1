@@ -19,7 +19,7 @@ const NAV_ITEMS = [
   { icon: Ticket, label: 'Sorteios', path: '/marketplace' },
   { icon: Trophy, label: 'Concursos', path: '/concursos' },
   { icon: Flame, label: 'Instant Win', path: '/instant-win' },
-  { icon: Calendar, label: 'Historico', path: '/historico' },
+  { icon: Calendar, label: 'Histórico', path: '/historico' },
   { icon: Gift, label: 'Meus Bilhetes', path: '/my-tickets' },
 ];
 
@@ -78,17 +78,19 @@ export default function SorteiosLayout() {
               >
                 <Crown className="w-4 h-4 text-[#a855f7] relative z-10" />
               </div>
-              <div className="hidden sm:flex flex-col relative">
-                <GlowOrb
-                  className="absolute -top-8 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
-                  color="#a855f7"
-                  secondaryColor="#fbbf24"
-                  size={80}
-                  intensity={0.5}
-                  speed={6}
-                  orbitRadius={0}
-                  enableTrail={false}
-                />
+              <div className="hidden xl:flex flex-col relative max-h-10 overflow-hidden">
+                <span className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden" aria-hidden="true">
+                  <GlowOrb
+                    className="absolute -top-8 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                    color="#a855f7"
+                    secondaryColor="#fbbf24"
+                    size={80}
+                    intensity={0.5}
+                    speed={6}
+                    orbitRadius={0}
+                    enableTrail={false}
+                  />
+                </span>
                 <span
                   className="text-sm font-black tracking-wide sorteios-glow-purple"
                   style={{ fontFamily: 'var(--font-display)' }}
@@ -102,7 +104,7 @@ export default function SorteiosLayout() {
             </button>
           </div>
 
-          <div className="hidden lg:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
+          <div className="hidden md:flex min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto px-2">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.path);
@@ -110,7 +112,7 @@ export default function SorteiosLayout() {
                 <button
                   key={item.path}
                   onClick={() => handleNavClick(item.path)}
-                  className={"relative flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold transition-all duration-300 rounded-full " + (active ? 'text-white' : 'hover:text-white/80')}
+                  className={"relative flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold transition-all duration-300 rounded-full lg:px-3.5 " + (active ? 'text-white' : 'hover:text-white/80')}
                   style={!active ? { color: 'var(--area-text-muted)' } : {}}
                 >
                   {active && (
@@ -133,11 +135,11 @@ export default function SorteiosLayout() {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <div className="hidden sm:flex items-center">
+            <div className="hidden lg:flex items-center">
               <SoundSettings />
             </div>
             <ButtonRipple
-              className="hidden sm:flex"
+              className="hidden lg:flex"
               rippleColor="#fbbf24"
               soundEffect={sfx.click}
             >
@@ -167,7 +169,7 @@ export default function SorteiosLayout() {
                 if (!mobileMenuOpen) { sfx.modalOpen(); } else { sfx.modalClose(); }
                 setMobileMenuOpen(!mobileMenuOpen);
               }}
-              className="lg:hidden flex items-center justify-center w-8 h-8 rounded-lg hover:text-[#a855f7] hover:bg-[#a855f7]/5 transition-all duration-200"
+              className="md:hidden flex items-center justify-center w-8 h-8 rounded-lg hover:text-[#a855f7] hover:bg-[#a855f7]/5 transition-all duration-200"
               style={{ color: 'var(--area-text-muted)' }}
               aria-label="Menu"
             >
@@ -183,7 +185,7 @@ export default function SorteiosLayout() {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.25, ease: 'easeInOut' }}
-              className="lg:hidden overflow-hidden"
+              className="md:hidden overflow-hidden"
               style={{
                 background: 'rgba(11,5,21,0.98)',
                 borderBottom: '1px solid rgba(168, 85, 247, 0.08)',
@@ -241,7 +243,7 @@ export default function SorteiosLayout() {
       />
       <div className="h-14" />
       <ScrollReveal direction='up' delay={100} threshold={0.01}>
-      <main className="relative z-10">
+      <main className="relative z-10 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
         <Outlet />
       </main>
       </ScrollReveal>

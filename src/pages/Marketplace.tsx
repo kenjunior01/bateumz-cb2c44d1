@@ -17,7 +17,6 @@ import {
   LayoutGrid, ArrowUpDown, ShieldCheck, Eye, Heart, MapPin, Zap, Clock, Sparkles,
 } from "lucide-react";
 import { formatMZN } from "@/lib/currency";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ActivityFeed from "@/components/ActivityFeed";
 import {
@@ -117,7 +116,7 @@ function MarketCard({ item, now }: { item: MarketItem; now: number }) {
     >
       <Link to={item.href} className="flex h-full flex-col">
         {/* mídia */}
-        <div className="relative h-36 w-full overflow-hidden bg-gradient-to-br from-zinc-800 to-zinc-900">
+        <div className="relative h-32 w-full overflow-hidden bg-gradient-to-br from-zinc-800 to-zinc-900 md:h-40 lg:h-44">
           {item.image ? (
             <img
               src={item.image}
@@ -261,23 +260,32 @@ export default function Marketplace() {
   const counts = data?.counts;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] text-white">
-      <Navbar />
-
+    <div className="area-mercado min-h-screen text-white">
       {/* ═══ cabeçalho do mercado ═══ */}
       <header className="border-b border-white/10 bg-gradient-to-b from-zinc-900/80 to-transparent">
-        <div className="mx-auto max-w-6xl px-4 pb-4 pt-8">
+        <div className="mx-auto max-w-6xl px-4 pb-4 pt-5 md:pt-8">
           <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
             <div className="mb-1 flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-cyan-400" />
               <span className="text-[11px] font-black uppercase tracking-[0.2em] text-cyan-400">Mercado Bateu</span>
             </div>
-            <h1 className="text-2xl font-black tracking-tight text-white md:text-4xl">
+            <h1 className="text-2xl font-black tracking-tight text-white md:text-4xl lg:text-5xl">
               Um mercado. <span className="bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-amber-400 bg-clip-text text-transparent">Tudo dentro.</span>
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-zinc-400">
               Leilões ao vivo, produtos em prestações, alienação, sorteios premium e jogos — com busca instantânea, flash deals reais e vendedores verificados.
             </p>
+            <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold">
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-emerald-300">
+                <ShieldCheck className="h-3 w-3" /> Compra protegida
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/25 bg-amber-500/10 px-2.5 py-1 text-amber-300">
+                <Clock className="h-3 w-3" /> O que acaba primeiro aparece primeiro
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-2.5 py-1 text-cyan-300">
+                <Eye className="h-3 w-3" /> Preço e estado à vista
+              </span>
+            </div>
           </motion.div>
 
           {/* busca instantânea */}
@@ -500,7 +508,7 @@ export default function Marketplace() {
               </div>
             </motion.div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4" data-testid="market-grid">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-testid="market-grid">
               <AnimatePresence initial={false}>
                 {filtered.map((item) => (
                   <MarketCard key={item.id} item={item} now={now} />

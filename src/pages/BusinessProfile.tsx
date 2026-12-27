@@ -8,6 +8,7 @@ import BusinessLivesTab from "@/components/business/BusinessLivesTab";
 import BusinessTimeline from "@/components/business/BusinessTimeline";
 import BusinessManagePanel from "@/components/business/BusinessManagePanel";
 import { Helmet } from "react-helmet-async";
+import { serializeJsonLd } from "@/lib/html";
 import { useAuth } from "@/contexts/AuthContext";
 import { getPublicBaseUrl } from "@/lib/publicUrl";
 import PlatformPulseWidget from "@/components/PlatformPulseWidget";
@@ -476,7 +477,7 @@ export default function BusinessProfile() {
         <meta name="twitter:title" content={`${displayName} na Bateu`} />
         <meta name="twitter:description" content={metaDescription} />
         <script type="application/ld+json">
-          {JSON.stringify({
+          {serializeJsonLd({
             "@context": "https://schema.org",
             "@type": "Organization",
             name: displayName,

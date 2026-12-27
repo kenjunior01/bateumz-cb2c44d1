@@ -69,7 +69,7 @@ const BottomTabBar = () => {
   };
 
   return (
-    <nav className="mob-bottom-bar lg:hidden safe-area-bottom">
+    <nav className="mob-bottom-bar lg:hidden safe-area-bottom" data-device-nav="compact">
       <div className="mob-bottom-bar-glow" />
       <div className="mob-bottom-bar-inner">
         {TABS.slice(0, 2).map((tab) => (

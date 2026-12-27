@@ -665,8 +665,8 @@ CREATE POLICY "Users can upload own contest media" ON storage.objects
 
 -- O painel do CEO regional grava logótipos em <region_id>/…
 DROP POLICY IF EXISTS "Staff manage white-label logos" ON storage.objects;
--- Admins em todo o bucket; um gestor regional só nas pastas das suas regiões ({region_id}/…)
--- ou na própria ({user_id}/…).
+-- Admins em todo o bucket; um gestor regional só nas pastas das suas regiões ({region_id}/…, por
+-- region_ids ou pela tabela region_managers, como em is_regional_manager_for_region) ou na própria.
 CREATE POLICY "Staff manage white-label logos" ON storage.objects
   FOR ALL TO authenticated
   USING (bucket_id = 'white-label-logos' AND (
@@ -675,6 +675,8 @@ CREATE POLICY "Staff manage white-label logos" ON storage.objects
     OR EXISTS (SELECT 1 FROM public.user_roles ur JOIN public.regional_managers rm ON rm.user_id = ur.user_id
                WHERE ur.user_id = auth.uid() AND ur.role = 'regional_manager' AND rm.is_active
                  AND ((storage.foldername(name))[1] = ANY (rm.region_ids::text[])
+                      OR EXISTS (SELECT 1 FROM public.region_managers j
+                                 WHERE j.manager_id = rm.id AND j.region_id::text = (storage.foldername(name))[1])
                       OR (storage.foldername(name))[1] = auth.uid()::text))))
   WITH CHECK (bucket_id = 'white-label-logos' AND (
     EXISTS (SELECT 1 FROM public.user_roles ur
@@ -682,6 +684,8 @@ CREATE POLICY "Staff manage white-label logos" ON storage.objects
     OR EXISTS (SELECT 1 FROM public.user_roles ur JOIN public.regional_managers rm ON rm.user_id = ur.user_id
                WHERE ur.user_id = auth.uid() AND ur.role = 'regional_manager' AND rm.is_active
                  AND ((storage.foldername(name))[1] = ANY (rm.region_ids::text[])
+                      OR EXISTS (SELECT 1 FROM public.region_managers j
+                                 WHERE j.manager_id = rm.id AND j.region_id::text = (storage.foldername(name))[1])
                       OR (storage.foldername(name))[1] = auth.uid()::text))));
 
 DROP POLICY IF EXISTS "alienacao_delete_storage" ON storage.objects;

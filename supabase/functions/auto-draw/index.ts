@@ -113,7 +113,15 @@ Deno.serve(async (req) => {
       const serverSeed = randomSeedHex();
       const serverSeedHash = await sha256Hex(serverSeed);
       const clientSeed = `bateu:${raffle.id}`;
-      const nonce = 0;
+      // Um compromisso anterior não usado (sorteio que não chegou a coroar) ocupa o nonce 0.
+      const { data: lastCommit } = await supabase
+        .from("raffle_draw_commits")
+        .select("nonce")
+        .eq("raffle_id", raffle.id)
+        .order("nonce", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const nonce = lastCommit ? lastCommit.nonce + 1 : 0;
       await supabase.from("raffle_draw_seeds").insert({ commit_hash: serverSeedHash, server_seed: serverSeed });
       const { data: commit, error: commitErr } = await supabase
         .from("raffle_draw_commits")
@@ -133,12 +141,18 @@ Deno.serve(async (req) => {
         winners.push({ participant: pool.splice(idx, 1)[0], draw_index: idx, nonce: i });
       }
 
-      let crownFailed: string | null = null;
+      // Coroa todos numa só instrução: ou ficam todos vencedores ou nenhum. A base de dados recusa
+      // vencedores acima de max_winners (por exemplo, se outro sorteio deste raffle já correu), e
+      // sem coroa não há resultado nem pontos.
+      const { error: crownErr } = await supabase
+        .from("participants")
+        .update({ status: "winner" })
+        .in("id", winners.map((w) => w.participant.id));
+      if (crownErr) {
+        results.push({ raffle_id: raffle.id, status: "crown_failed", error: crownErr.message });
+        continue;
+      }
       for (const w of winners) {
-        // A base de dados recusa vencedores acima de max_winners (por exemplo, se outro sorteio
-        // deste raffle já correu): sem coroa, não há resultado nem pontos.
-        const { error: crownErr } = await supabase.from("participants").update({ status: "winner" }).eq("id", w.participant.id);
-        if (crownErr) { crownFailed = crownErr.message; break; }
         await supabase.from("raffle_draw_results").insert({
           commit_id: commit.id,
           raffle_id: raffle.id,
@@ -157,10 +171,6 @@ Deno.serve(async (req) => {
           description: `Vencedor do sorteio automático (provably fair): ${raffle.title}`,
           raffle_id: raffle.id,
         });
-      }
-      if (crownFailed) {
-        results.push({ raffle_id: raffle.id, status: "crown_failed", error: crownFailed });
-        continue;
       }
       await supabase.from("raffle_draw_commits").update({ status: "revealed", revealed_at: new Date().toISOString() }).eq("id", commit.id);
 

@@ -5,7 +5,7 @@ import {
   X, Zap, ChevronDown, Star, Gamepad2, Radio, Medal, Store, Gift,
   MessageCircle, History, Ticket, BrainCircuit, Users, LifeBuoy,
   ShieldCheck, BookOpen, HeartHandshake, Landmark, KeyRound, CreditCard,
-  Bell, Search, Wallet, ArrowRight, BadgeCheck, LayoutGrid, Crown,
+  Bell, Search, Wallet, ArrowRight, BadgeCheck, LayoutGrid, Crown, Gavel,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,6 +20,7 @@ import { abrirBuscaGlobal } from "@/components/search/GlobalSearch";
 import bateuLogo from "@/assets/bateu-logo.png";
 // v26.2: counts partilhados (1 pedido/30s por tabela+filtro em toda a app)
 import { countRows } from "@/lib/counts";
+import { notificacoesDoRole, painelDoRole } from "@/lib/navegacao";
 // supabase is used directly as (supabase as any) below
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -242,8 +243,9 @@ const Navbar = () => {
     // v83 — o Mercado (sorteios/loja/leilões) passa a secundário organizado
     { label: t("nav79.mercado"), href: "/marketplace", icon: Store },
     { label: t("nav79.negocios"), href: "/negocios", icon: LifeBuoy },
-    { label: t("nav79.leiloes"), href: "/alienacao", icon: KeyRound },
-    { label: t("nav79.prestacoes"), href: "/prestacoes/catalogo", icon: CreditCard },
+    { label: t("navx.leiloes"), href: "/leiloes", icon: Gavel },
+    { label: t("navx.alienacao"), href: "/alienacao", icon: KeyRound },
+    { label: t("nav79.prestacoes"), href: "/prestacoes", icon: CreditCard },
   ];
 
   // Show/hide navbar on specific routes (overlay, dashboard, admin)
@@ -325,7 +327,7 @@ const Navbar = () => {
         animate={{ y: hidden ? -100 : 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
         onMouseMove={handleMouseMove}
-        className="navbar-shell fixed left-0 right-0 z-50 hidden lg:block transition-[top] duration-300"
+        className="navbar-shell fixed left-[var(--nav-lateral,0px)] right-0 z-50 hidden lg:block transition-[top,left] duration-300"
         style={{ top: currentAnnouncement && !announcementDismissed && mostrarAnuncio ? alturaAnuncio : 0 }}
       >
         <div className="navbar-spotlight" aria-hidden="true" />
@@ -391,7 +393,7 @@ const Navbar = () => {
                 <Link
                   key={p.to}
                   to={p.to}
-                  className={linkCls(location.pathname.startsWith(p.to))}
+                  className={"navbar-principal " + linkCls(location.pathname.startsWith(p.to))}
                   data-testid={p.teste}
                   onClick={() => sfx.click()}
                 >
@@ -492,7 +494,7 @@ const Navbar = () => {
 
               {user && (
                 <Link
-                  to={role === "business" ? "/dashboard/notifications" : "/profile"}
+                  to={notificacoesDoRole(role)}
                   className="navbar-bell relative flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground transition-all duration-200 hover:text-foreground hover:bg-secondary/50"
                   aria-label={t("nav.notifications")}
                 >
@@ -537,7 +539,7 @@ const Navbar = () => {
                     </span>
                   </Link>
                   <Link
-                    to={role === "admin" ? "/admin" : role === "business" ? "/dashboard" : "/profile"}
+                    to={painelDoRole(role)}
                     className="navbar-avatar-ring avatar-ring"
                     title={profile?.display_name || t("nav.profile")}
                     aria-label={t("nav.profile")}
@@ -548,7 +550,7 @@ const Navbar = () => {
                       <span>{initials}</span>
                     )}
                   </Link>
-                  {role === "admin" && (
+                  {(role === "admin" || role === "superadmin") && (
                     <Link
                       to="/admin"
                       className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-medium text-destructive transition-all duration-200 hover:bg-destructive/10"

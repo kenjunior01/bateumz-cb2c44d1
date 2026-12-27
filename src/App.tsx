@@ -38,6 +38,7 @@ import MascotBuddy from "./components/MascotBuddy.tsx";
 import MobileTopBar from "./components/MobileTopBar.tsx";
 import { useIsMobile } from "@/hooks/use-mobile";
 import BottomTabBar from "./components/BottomTabBar.tsx";
+import NavLateral from "./components/NavLateral.tsx";
 import MobileMenuDrawer from "./components/mobile/MobileMenuDrawer.tsx";
 import { MobileNavProvider } from "./contexts/MobileNavigationContext.tsx";
 import RecentPagesTracker from "./components/mobile/RecentPagesTracker.tsx";
@@ -556,6 +557,7 @@ function AppShell() {
         {!areaComNavPropria && <MobileTopBar />}
         <MobileMenuDrawer />
         <BottomTabBar />
+        <NavLateral />
         <RecentPagesTracker />
       </>}
       </div>

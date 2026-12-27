@@ -64,7 +64,7 @@ export default function EngagementBar(): JSX.Element {
       <AnimatePresence>
         {isVisible && (
           <motion.div
-            className="fixed bottom-0 left-0 right-0 z-40"
+            className="fixed bottom-0 left-[var(--nav-lateral,0px)] right-0 z-40"
             initial={{ y: 100 }}
             animate={{ y: 0 }}
             exit={{ y: 100 }}

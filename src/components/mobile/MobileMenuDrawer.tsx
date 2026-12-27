@@ -20,6 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import bateuLogo from "@/assets/bateu-logo.png";
 // v26.2: contador de lives partilhado (1 pedido por app em vez de 1 por componente)
 import { getActiveLiveCount, subscribeActiveLiveCount } from "@/lib/liveCount";
+import { GRUPOS_NAV, entradasDoRole, notificacoesDoRole, painelDoRole, type GrupoNav } from "@/lib/navegacao";
 
 type NavItem = {
   icon: typeof Home;
@@ -35,75 +36,31 @@ type NavGroup = {
   titleKey: string;
   icon: typeof Trophy;
   items: NavItem[];
+  requerSessao?: boolean;
 };
 
-const NAV_GROUPS: NavGroup[] = [
-  {
-    titleKey: "mob.group.raffles",
-    icon: Ticket,
-    items: [
-      { icon: Store, labelKey: "menu.marketplace", href: "/marketplace", grad: "from-primary to-accent" },
-      { icon: Trophy, labelKey: "menu.contests", href: "/concursos", grad: "from-amber-500 to-orange-500" },
-      { icon: Sparkles, labelKey: "menu.instantWin", href: "/instant-win", grad: "from-violet-500 to-fuchsia-500" },
-      { icon: Radio, labelKey: "menu.liveHub", href: "/lives", grad: "from-red-500 to-pink-500", live: true },
-      { icon: Ticket, labelKey: "menu.myTickets", href: "/my-tickets", grad: "from-emerald-500 to-teal-500" },
-      // v79 — Mercado Bateu agrupa Loja/Sorteios/Leilões num só sistema (fim do nome jurídico «Alienação de Bens»)
-      { icon: KeyRound, labelKey: "nav79.leiloes", href: "/alienacao", grad: "from-teal-500 to-cyan-600" },
-    ],
-  },
-  {
-    titleKey: "mob.group.games",
-    icon: Gamepad2,
-    items: [
-      { icon: Zap, labelKey: "menu.games", href: "/jogos", grad: "from-amber-400 to-yellow-600", badge: "NOVO" },
-      // v83 — Prémios é área principal da visão de retenção (ciclo + 4 carteiras);
-      // Desporto e Mercado continuam alcançáveis no «Mais» do mobile
-      { icon: Gift, labelKey: "nav.quick.premios", href: "/premios", grad: "from-amber-400 to-orange-600" },
-      { icon: Swords, labelKey: "mob.battles", href: "/batalhas", grad: "from-blue-600 to-indigo-800", trending: true },
-      { icon: Dice5, labelKey: "mob.spinWheel", href: "/marketplace?tab=games", grad: "from-purple-500 to-pink-600" },
-      { icon: Target, labelKey: "tournament.title", href: "/tournaments", grad: "from-emerald-500 to-teal-600", badge: "NOVO" },
-      { icon: Medal, labelKey: "desporto.real", href: "/desporto", grad: "from-green-500 to-emerald-700", badge: "NOVO" },
-      { icon: Joystick, labelKey: "games.free", href: "/jogos-gratis", grad: "from-violet-500 to-fuchsia-600", badge: "NOVO" },
-      { icon: Landmark, labelKey: "cidade.titulo", href: "/cidade", grad: "from-amber-500 to-rose-600", badge: "NOVO" },
-    ],
-  },
-  {
-    titleKey: "mob.group.business",
-    icon: Building2,
-    items: [
-      { icon: Building2, labelKey: "menu.directory", href: "/empresas", grad: "from-blue-500 to-cyan-500" },
-      { icon: HandCoins, labelKey: "Ganhe dinheiro", href: "/negocios", grad: "from-emerald-500 to-teal-600", badge: "NOVO" },
-      { icon: CreditCard, labelKey: "menu.installments", href: "/prestacoes/catalogo", grad: "from-rose-500 to-pink-500", badge: "NOVO" },
-      { icon: Gift, labelKey: "menu.createRaffle", href: "/dashboard/raffles/create", grad: "from-yellow-500 to-amber-500" },
-    ],
-  },
-  {
-    titleKey: "mob.group.community",
-    icon: Users,
-    items: [
-      { icon: MessageCircle, labelKey: "menu.hub", href: "/community", grad: "from-sky-500 to-indigo-500" },
-      { icon: History, labelKey: "menu.winners", href: "/historico", grad: "from-amber-500 to-yellow-500" },
-      { icon: ShieldCheck, labelKey: "menu.transparency", href: "/transparencia", grad: "from-emerald-500 to-green-500" },
-      { icon: Users, labelKey: "menu.referral", href: "/referral", grad: "from-fuchsia-500 to-pink-500" },
-      { icon: Newspaper, labelKey: "menu.blog", href: "/blog", grad: "from-slate-500 to-slate-600" },
-      // v79 — a Bateu IA é um assistente DENTRO do produto (não produto separado)
-      { icon: BrainCircuit, labelKey: "nav.ia", href: "/ia", grad: "from-indigo-500 to-purple-600", badge: "NOVO" },
-    ],
-  },
-  {
-    titleKey: "mob.group.more",
-    icon: Layers,
-    items: [
-      { icon: BookOpen, labelKey: "menu.howItWorks", href: "/como-funciona", grad: "from-slate-500 to-slate-600" },
-      { icon: HelpCircle, labelKey: "menu.faq", href: "/faq", grad: "from-zinc-500 to-zinc-600" },
-      { icon: Globe, labelKey: "mob.languages", href: "/", grad: "from-teal-500 to-cyan-600" },
-      { icon: Shield, labelKey: "mob.terms", href: "/termos", grad: "from-gray-500 to-gray-600" },
-      // v79 — confiança organizada num só sítio (menu Mais), com o produto limpo
-      { icon: HeartHandshake, labelKey: "nav79.protecao", href: "/protecao", grad: "from-emerald-500 to-teal-600" },
-      { icon: ShieldCheck, labelKey: "nav79.privacidade", href: "/privacy", grad: "from-zinc-500 to-slate-600" },
-    ],
-  },
-];
+const GRAD_GRUPO: Record<GrupoNav["id"], string> = {
+  comprar: "from-sky-500 to-indigo-600",
+  ganhar: "from-amber-500 to-orange-600",
+  jogar: "from-violet-500 to-fuchsia-600",
+  conta: "from-emerald-500 to-teal-600",
+  ajuda: "from-slate-500 to-slate-600",
+};
+const ICONE_GRUPO: Record<GrupoNav["id"], typeof Home> = {
+  comprar: Store,
+  ganhar: Trophy,
+  jogar: Gamepad2,
+  conta: Wallet,
+  ajuda: HelpCircle,
+};
+
+/* As mesmas áreas e a mesma ordem da barra lateral (lib/navegacao), com cor por grupo */
+const NAV_GROUPS: NavGroup[] = GRUPOS_NAV.map((g) => ({
+  titleKey: g.titleKey,
+  icon: ICONE_GRUPO[g.id],
+  requerSessao: g.requerSessao,
+  items: g.items.map((i) => ({ icon: i.icon, labelKey: i.labelKey, href: i.href, live: i.live, grad: GRAD_GRUPO[g.id] })),
+}));
 
 const QUICK_ACTIONS = [
   { icon: Radio, labelKey: "mob.liveNow", href: "/lives-agora", live: true, grad: "from-red-500 to-rose-600" },
@@ -163,24 +120,9 @@ export function useTrackRecentPages() {
 }
 
 const ROUTE_META: Record<string, { icon: typeof Home; labelKey: string; grad: string }> = {
-  "/marketplace": { icon: Store, labelKey: "menu.marketplace", grad: "from-primary to-accent" },
-  "/concursos": { icon: Trophy, labelKey: "menu.contests", grad: "from-amber-500 to-orange-500" },
-  "/jogos": { icon: Gamepad2, labelKey: "menu.games", grad: "from-purple-500 to-violet-600" },
-  "/lives": { icon: Radio, labelKey: "menu.liveHub", grad: "from-red-500 to-pink-500" },
+  ...Object.fromEntries(NAV_GROUPS.flatMap((g) => g.items.map((i) => [i.href, { icon: i.icon, labelKey: i.labelKey, grad: i.grad }]))),
   "/lives-agora": { icon: Radio, labelKey: "mob.liveNow", grad: "from-red-500 to-rose-600" },
-  "/blog": { icon: Newspaper, labelKey: "menu.blog", grad: "from-slate-500 to-slate-600" },
-  "/empresas": { icon: Building2, labelKey: "menu.directory", grad: "from-blue-500 to-cyan-500" },
-  "/community": { icon: MessageCircle, labelKey: "menu.hub", grad: "from-sky-500 to-indigo-500" },
-  "/wallet": { icon: Wallet, labelKey: "tab.wallet", grad: "from-emerald-500 to-teal-500" },
-  "/my-tickets": { icon: Ticket, labelKey: "menu.myTickets", grad: "from-emerald-500 to-teal-500" },
-  "/my-points": { icon: Star, labelKey: "menu.points", grad: "from-amber-500 to-orange-500" },
-  "/instant-win": { icon: Sparkles, labelKey: "menu.instantWin", grad: "from-violet-500 to-fuchsia-500" },
-  "/tournaments": { icon: Target, labelKey: "tournament.title", grad: "from-emerald-500 to-teal-600" },
-  "/batalhas": { icon: Swords, labelKey: "Batalhas", grad: "from-red-500 to-orange-600" },
-  "/negocios": { icon: HandCoins, labelKey: "Ganhe dinheiro", grad: "from-emerald-500 to-teal-600" },
-  "/referral": { icon: Users, labelKey: "menu.referral", grad: "from-fuchsia-500 to-pink-500" },
-  "/historico": { icon: History, labelKey: "menu.winners", grad: "from-amber-500 to-yellow-500" },
-  "/prestacoes/catalogo": { icon: CreditCard, labelKey: "menu.installments", grad: "from-rose-500 to-pink-500" },
+  "/prestacoes/catalogo": { icon: CreditCard, labelKey: "menu.installments", grad: GRAD_GRUPO.comprar },
 };
 
 export default function MobileMenuDrawer() {
@@ -261,7 +203,9 @@ export default function MobileMenuDrawer() {
     else navigate(href);
   };
 
-  const userDashboardHref = role === "admin" ? "/admin" : role === "business" ? "/dashboard" : "/profile";
+  const userDashboardHref = painelDoRole(role);
+  const entradasPainel = user ? entradasDoRole(role).filter((e) => e.href !== "/profile") : [];
+  const saudacao = role === "admin" || role === "superadmin" ? t("mob.admin") : role === "business" ? t("mob.business") : role === "regional_manager" ? t("navx.painel.regional") : t("mob.hiUser");
 
   if (location.pathname.startsWith("/overlay")) return null;
 
@@ -322,7 +266,7 @@ export default function MobileMenuDrawer() {
                   initial="hidden"
                   animate="visible"
                   exit="exit"
-                  className="px-4 pt-4 pb-8 space-y-3"
+                  className="px-4 pt-4 pb-28 md:pb-8 space-y-3"
                 >
                   <motion.div variants={itemVariants} className="grid grid-cols-4 gap-2.5">
                     {QUICK_ACTIONS.map((qa) => (
@@ -494,17 +438,31 @@ export default function MobileMenuDrawer() {
                         </div>
                         <div className="flex-1 min-w-0 text-left">
                           <p className="text-sm font-bold truncate">
-                            {role === "admin" ? t("mob.admin") : role === "business" ? t("mob.business") : t("mob.hiUser")}
+                            {saudacao}
                           </p>
                           <p className="text-[11px] text-muted-foreground truncate">{user.email}</p>
                         </div>
                         <ChevronRight className="h-4 w-4 text-muted-foreground" />
                       </button>
+                      {entradasPainel.length > 0 && (
+                        <div className="mt-2 grid grid-cols-2 gap-2" data-testid="mob-menu-painel">
+                          {entradasPainel.map((e) => (
+                            <button
+                              key={e.href}
+                              onClick={() => goOrAuth(e.href, true)}
+                              className="flex min-h-12 items-center gap-2 rounded-2xl border border-primary/25 bg-primary/5 px-3 text-left text-[12px] font-bold"
+                            >
+                              <e.icon className="h-4 w-4 shrink-0 text-primary" />
+                              <span className="leading-tight">{t(e.labelKey)}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </motion.div>
                   )}
 
                   <div className="space-y-1">
-                    {NAV_GROUPS.map((group) => {
+                    {NAV_GROUPS.filter((group) => !group.requerSessao || user).map((group) => {
                       const isExpanded = expandedGroups[group.titleKey] !== false;
                       return (
                         <motion.div key={group.titleKey} variants={itemVariants}>
@@ -539,7 +497,7 @@ export default function MobileMenuDrawer() {
                                     <motion.button
                                       key={item.labelKey}
                                       whileTap={{ scale: 0.92 }}
-                                      onClick={() => goOrAuth(item.href, item.href === "/my-tickets")}
+                                      onClick={() => goOrAuth(item.href, group.requerSessao)}
                                       className="mob-menu-item group flex flex-col items-center gap-1.5 rounded-2xl bg-card/80 border border-border/50 p-2.5 backdrop-blur-sm"
                                     >
                                       <div className={"relative flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br " + item.grad + " shadow-md group-active:scale-90 transition-transform"}>
@@ -608,12 +566,12 @@ export default function MobileMenuDrawer() {
                           <User className="h-4 w-4" />
                           <span>{t("mob.profile")}</span>
                         </button>
-                        <button onClick={() => goOrAuth(role === "business" ? "/dashboard/notifications" : "/profile")} className="mob-footer-action relative">
+                        <button onClick={() => goOrAuth(notificacoesDoRole(role))} className="mob-footer-action relative">
                           <Bell className="h-4 w-4" />
                           <span>{t("mob.alerts")}</span>
                           {unread > 0 && <span className="mob-notif-badge">{unread > 9 ? "9+" : unread}</span>}
                         </button>
-                        <button onClick={() => goOrAuth(role === "business" ? "/dashboard/settings" : "/profile")} className="mob-footer-action">
+                        <button onClick={() => goOrAuth(role === "business" ? "/dashboard/settings" : userDashboardHref)} className="mob-footer-action">
                           <Settings className="h-4 w-4" />
                           <span>{t("mob.settings")}</span>
                         </button>

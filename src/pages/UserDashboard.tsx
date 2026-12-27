@@ -88,22 +88,20 @@ const UserDashboard = () => {
       return;
     }
     if (!user) return;
-    const { error: redeemErr } = await supabase.from("redeemed_rewards").insert({
-      user_id: user.id,
-      reward_id: reward.id,
-      points_spent: reward.points_cost,
-    });
-    if (redeemErr) { toast.error("Erro ao resgatar"); return; }
-    const { error: pointsErr } = await supabase.from("luck_points").insert({
-      user_id: user.id,
-      points: -reward.points_cost,
-      action: "redeem",
-      description: `Resgatou: ${reward.title}`,
-    });
-    if (!pointsErr) {
-      setTotalPoints((p) => p - reward.points_cost);
-      toast.success(`${reward.title} resgatado com sucesso!`);
+    const { data, error } = await supabase.rpc("redeem_reward", { p_reward_id: reward.id });
+    const res = data as { ok?: boolean; error?: string; balance?: number } | null;
+    if (error || !res?.ok) {
+      if (res?.error === "insufficient_points") {
+        if (typeof res.balance === "number") setTotalPoints(res.balance);
+        toast.error("Pontos insuficientes!");
+      } else {
+        toast.error("Erro ao resgatar");
+      }
+      return;
     }
+    if (typeof res.balance === "number") setTotalPoints(res.balance);
+    else setTotalPoints((p) => p - reward.points_cost);
+    toast.success(`${reward.title} resgatado com sucesso!`);
   };
 
   if (loading) {

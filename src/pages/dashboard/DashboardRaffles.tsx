@@ -53,6 +53,7 @@ export default function DashboardRaffles() {
   const handleDelete = async (id: string) => {
     const { error } = await supabase.from("raffles").delete().eq("id", id);
     if (!error) { setRaffles((r) => r.filter((x) => x.id !== id)); toast.success("Sorteio eliminado"); }
+    else toast.error(error.message);
     setOpenMenu(null);
   };
 
@@ -60,35 +61,12 @@ export default function DashboardRaffles() {
     setDrawingRaffle(raffle.id);
     setOpenMenu(null);
     try {
-      const { data: participants } = await supabase.from("participants").select("*").eq("raffle_id", raffle.id).eq("status", "active");
-      if (!participants || participants.length === 0) {
-        toast.error("Nenhum participante ativo para sortear!");
-        setDrawingRaffle(null);
-        return;
-      }
-      const numWinners = Math.min(raffle.max_winners || 1, participants.length);
-      const pool = [...participants];
-      const winners = [];
-      for (let i = 0; i < numWinners; i++) {
-        const idx = Math.floor(Math.random() * pool.length);
-        winners.push(pool.splice(idx, 1)[0]);
-      }
-      // Marcar todos os vencedores primeiro
-      const winnerIds = winners.map(w => w.id);
-      const { error: updateErr } = await supabase.from("participants").update({ status: "winner" }).in("id", winnerIds);
-      if (updateErr) throw updateErr;
-      // Atribuir pontos de sorte (melhor esforço — erros aqui não bloqueiam o sorteio)
-      await Promise.allSettled(
-        winners.map(w => supabase.from("luck_points").insert({
-          user_id: w.user_id, points: 500, action: "bonus",
-          description: `Vencedor do sorteio: ${raffle.title}`, raffle_id: raffle.id,
-        }))
-      );
-      // Finalizar o sorteio
-      const { error: raffleErr } = await supabase.from("raffles").update({ status: "completed" }).eq("id", raffle.id);
-      if (raffleErr) throw raffleErr;
+      // O vencedor é escolhido no servidor, uma só vez, entre os bilhetes pagos.
+      const { data, error } = await supabase.rpc("draw_raffle_winners", { p_raffle_id: raffle.id });
+      if (error) throw error;
+      const winners = (data as { winners?: { ticket_number: number }[] } | null)?.winners ?? [];
       const winnerNums = winners.map(w => `#${w.ticket_number}`).join(", ");
-      toast.success(`Sorteio realizado! Vencedor${numWinners > 1 ? "es" : ""}: Bilhete ${winnerNums}`);
+      toast.success(`Sorteio realizado! Vencedor${winners.length > 1 ? "es" : ""}: Bilhete ${winnerNums}`);
       fetchRaffles();
     } catch (err: any) {
       console.error("Erro no sorteio:", err);
@@ -100,8 +78,14 @@ export default function DashboardRaffles() {
 
   const handleStatusToggle = async (raffle: any) => {
     const newStatus = raffle.status === "draft" ? "active" : "draft";
-    await supabase.from("raffles").update({ status: newStatus }).eq("id", raffle.id);
-    toast.success(newStatus === "active" ? "Sorteio ativado!" : "Sorteio pausado");
+    const { error } = await supabase.from("raffles").update({ status: newStatus }).eq("id", raffle.id);
+    if (error) {
+      toast.error(newStatus === "active"
+        ? "Este sorteio ainda precisa de aprovação do administrador."
+        : `Não foi possível pausar: ${error.message}`);
+    } else {
+      toast.success(newStatus === "active" ? "Sorteio ativado!" : "Sorteio pausado");
+    }
     fetchRaffles();
     setOpenMenu(null);
   };

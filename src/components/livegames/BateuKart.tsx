@@ -211,7 +211,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
       const v = localStorage.getItem("bateu_gfx");
       if (v === "leve" || v === "alta") return v;
     } catch { /* sem storage — honesto */ }
-    return ehToque ? "leve" : "alta";
+    return "alta";
   });
   // ── v86 FORMA DE JOGAR: dificuldade + assistência + auto-aceleração ──
   const [dificuldade, setDificuldade] = useState<DificuldadeKart>(() => lerDificuldade());
@@ -410,7 +410,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
     pistaRecRef.current = pistaId;
     const def = pistaPorId(pistaId);
     if (!def) return;
-    const leve = new URLSearchParams(window.location.search).has("kart-leve") || qualidade === "leve" || ehToque;
+    const leve = new URLSearchParams(window.location.search).has("kart-leve") || qualidade === "leve";
     const recordeAnterior = lerSave().recordes[pistaId] ?? Infinity;
     voltasTotalRef.current = inicioRede ? inicioRede.voltas : voltasSel; // v96: total REAL desta corrida
 
@@ -659,7 +659,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
   if (fase === "menu") {
     const stats = statsDe(kartSel, melhoriasDe(save, kartSel));
     return (
-      <div className="fixed inset-0 z-[80] bg-gradient-to-b from-slate-950 via-orange-950 to-slate-950 overflow-y-auto" data-testid="kart-menu">
+      <div className="fixed inset-0 z-[80] bg-gradient-to-b from-[#07111f] via-[#12263d] to-[#1a0f18] overflow-y-auto" data-testid="kart-menu">
         {/* v96: AMBIENTE do menu — linhas de velocidade + auroras (CSS puro, decorativo,
             aria-hidden + pointer-events-none; prefers-reduced-motion desliga TUDO no CSS) */}
         <span aria-hidden="true" data-kart-ambiente="1" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -676,7 +676,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
               coluna centrada de sempre — ZERO mudança visual) */}
           <div className="w-full max-w-6xl lg:flex lg:items-center lg:justify-between lg:gap-10">
             <div className="flex flex-col items-center lg:items-start lg:max-w-xl">
-              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-center lg:text-left bg-gradient-to-r from-orange-300 via-amber-100 to-red-300 bg-clip-text text-transparent drop-shadow">
+              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-center lg:text-left bg-gradient-to-r from-amber-200 via-orange-300 to-rose-300 bg-clip-text text-transparent drop-shadow-[0_8px_24px_rgba(249,115,22,0.35)]">
                 {t("kart.titulo")}
               </h1>
               <p className="mt-3 max-w-2xl text-center lg:text-left text-slate-300 text-sm sm:text-base">{t("kart.menu.sub")}</p>
@@ -689,12 +689,10 @@ export default function BateuKart({ onScore, onExit }: Props) {
               {mudo ? <VolumeX className="w-4 h-4 text-slate-400" /> : <Volume2 className="w-4 h-4 text-emerald-300" />}
               {t(mudo ? "som.ligar" : "som.desligar")}
             </button>
-            {!ehToque && (
-              <button onClick={alternarGraficos} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/10" data-testid="kart-gfx" title={t("gfx.nota")}>
-                <Gauge className={`w-4 h-4 ${qualidade === "alta" ? "text-amber-300" : "text-slate-400"}`} />
-                {qualidade === "alta" ? t("gfx.alta") : t("gfx.leve")}
-              </button>
-            )}
+            <button onClick={alternarGraficos} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/10" data-testid="kart-gfx" title={t("gfx.nota")}>
+              <Gauge className={`w-4 h-4 ${qualidade === "alta" ? "text-amber-300" : "text-slate-400"}`} />
+              {qualidade === "alta" ? t("gfx.alta") : t("gfx.leve")}
+            </button>
           </div>
             </div>{/* v96: fecha a coluna do TÍTULO */}
 
@@ -731,9 +729,9 @@ export default function BateuKart({ onScore, onExit }: Props) {
           {/* v95: CENA DA CORRIDA — a pista selecionada com o TEU kart em cima (dados REAIS da seleção:
               nome do registo PISTAS, voltas escolhidas, dificuldade da forma de jogar) · v96: no ≥lg
               a cena fica MAIOR (h-40, kart maior) — o trailer da corrida no ecrã grande */}
-          <div className="mt-5 w-full max-w-4xl lg:max-w-6xl rounded-3xl border border-white/10 overflow-hidden relative" data-testid="kart-cena">
-            <span className="block"><ArtePista pistaId={pistaSel} className="block w-full h-28 lg:h-40" /></span>
-            <span className="absolute bottom-2 right-4 w-28 h-14 lg:w-44 lg:h-[5.5rem] drop-shadow-lg" data-testid="kart-cena-kart">
+          <div className="mt-5 w-full max-w-4xl lg:max-w-6xl rounded-[1.75rem] border border-amber-300/25 overflow-hidden relative shadow-[0_20px_60px_rgba(0,0,0,0.35)]" data-testid="kart-cena">
+            <span className="block"><ArtePista pistaId={pistaSel} className="block w-full h-36 lg:h-52" /></span>
+            <span className="absolute bottom-2 right-4 w-32 h-16 lg:w-52 lg:h-28 drop-shadow-lg" data-testid="kart-cena-kart">
               <ArteKart kartId={kartSel} className="w-full h-full" />
             </span>
             <span className="absolute top-2 left-3 flex flex-wrap gap-1.5 items-center">
@@ -765,7 +763,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
                 >
                   {/* v94/v97: ARTE REAL da pista (cores do registo PISTAS — a mesma fonte do motor) · v97: arte MAIOR ≥lg */}
                   <span className="block mb-2.5 rounded-xl overflow-hidden border border-white/10">
-                    <ArtePista pistaId={p.id} className="block w-full h-14 lg:h-24" />
+                    <ArtePista pistaId={p.id} className="block w-full h-20 lg:h-28" />
                   </span>
                   <div className="flex items-center justify-between">
                     <div className="font-black text-white">{p.nome}</div>
@@ -857,7 +855,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
           {/* correr — v68: CORRIDA clássica OU BATALHA de balões */}
           <button
             onClick={() => { modoJogoRef.current = "corrida"; setModoJogo("corrida"); setCorridaKey((k) => k + 1); setFase("corrida"); }}
-            className="mt-6 rounded-xl bg-gradient-to-r from-orange-500 to-red-600 px-10 py-4 font-black text-lg text-white hover:brightness-110 active:scale-95"
+            className="mt-6 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 px-12 py-4 font-black text-xl text-white shadow-[0_12px_32px_rgba(249,115,22,0.45)] hover:brightness-110 active:scale-95"
             data-testid="kart-entrar"
           >
             <span className="inline-flex items-center gap-2"><Play className="w-6 h-6" /> {t("kart.correr")}</span>
@@ -1112,11 +1110,11 @@ export default function BateuKart({ onScore, onExit }: Props) {
       {/* ── HUD topo-esquerda: posição/volta/tempo/moedas ── */}
       {hud && (
         <div className="absolute top-2 left-2 flex flex-col gap-1.5" data-testid="kart-hud">
-          <div className="rounded-2xl bg-slate-900/80 border border-white/15 px-4 py-2 text-white flex items-baseline gap-2">
+          <div className="rounded-2xl bg-slate-950/75 border border-amber-300/30 px-4 py-2 text-white flex items-baseline gap-2 shadow-lg backdrop-blur-sm">
             <span className="text-3xl lg:text-4xl font-black text-amber-300" data-testid="kart-pos">{ORDEM(hud.posicao)}</span>
             <span className="text-xs text-slate-400">/ {hud.total}</span>
           </div>
-          <div className="rounded-xl bg-slate-900/80 border border-white/10 px-3 py-1.5 lg:px-4 lg:py-2 text-xs lg:text-sm text-white flex items-center gap-3">
+          <div className="rounded-xl bg-slate-950/75 border border-white/15 px-3 py-1.5 lg:px-4 lg:py-2 text-xs lg:text-sm text-white flex items-center gap-3 shadow-lg backdrop-blur-sm">
             {hud.batalha ? (
               <>
                 <span data-testid="kart-batalha-baloes" className="inline-flex items-center gap-1">
@@ -1138,7 +1136,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
       )}
 
       {/* ── minimapa (v95: 176 no ≥lg — o desenho escala com mini.width) ── */}
-      <div className="absolute top-2 right-2 rounded-2xl bg-slate-900/70 border border-white/15 p-1.5 lg:p-2.5">
+      <div className="absolute top-2 right-2 rounded-2xl bg-slate-950/70 border border-white/20 p-1.5 lg:p-2.5 shadow-lg backdrop-blur-sm max-sm:top-14 max-sm:scale-90 max-sm:origin-top-right">
         <canvas ref={miniRef} width={miniLado} height={miniLado} className="block" data-testid="kart-minimapa" data-lado={miniLado} />
       </div>
 
@@ -1159,7 +1157,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
         const corZona = frac < 0.55 ? "#34d399" : frac < 0.85 ? "#fbbf24" : "#f87171";
         const [ax, ay] = polar(34, A0 - VARREDURA * frac);
         return (
-          <div className="absolute bottom-3 right-3 rounded-2xl bg-slate-900/80 border border-white/15 px-3 py-2" data-testid="kart-vel">
+          <div className={`absolute rounded-2xl bg-slate-950/80 border border-white/20 px-3 py-2 shadow-lg backdrop-blur-sm ${ehToque ? "top-48 right-2 scale-75 origin-top-right" : "bottom-3 right-3"}`} data-testid="kart-vel">
             <svg viewBox="0 0 120 78" width="132" height="86" className="lg:w-[164px] lg:h-auto" data-testid="kart-vel-arco" aria-hidden="true">
               <path d={arco(1)} fill="none" stroke="#334155" strokeWidth="9" strokeLinecap="round" />
               {/* zonas de referência (arcos de fundo) */}
@@ -1187,7 +1185,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
       {/* ── v94: medidor de deriva (mini-turbo) — dados REAIS do HUD (derrapando/derivaFase) ── */}
       {hud && (hud.derrapando || hud.derivaFase > 0) && (
         <div
-          className="absolute bottom-3 right-44 w-28 rounded-xl bg-slate-900/80 border border-white/15 px-2.5 py-1.5"
+          className={`absolute w-28 rounded-xl bg-slate-900/80 border border-white/15 px-2.5 py-1.5 ${ehToque ? "top-48 left-2" : "bottom-3 right-44"}`}
           data-testid="kart-deriva"
           data-fase={hud.derivaFase}
         >
@@ -1206,7 +1204,7 @@ export default function BateuKart({ onScore, onExit }: Props) {
         <div className="absolute bottom-16 sm:bottom-3 left-1/2 -translate-x-1/2">
           <button
             onClick={() => motorRef.current?.pulsarItem()}
-            className={`w-16 h-16 rounded-2xl border-2 grid place-items-center text-3xl font-black ${hud.item ? "bg-slate-900/85 border-amber-400 hover:bg-slate-800" : "bg-slate-900/60 border-white/15"} ${roletaRodando ? "ring-2 ring-amber-300/70" : ""}`}
+            className={`w-[4.5rem] h-[4.5rem] rounded-2xl border-2 grid place-items-center text-3xl font-black shadow-lg ${hud.item ? "bg-slate-950/90 border-amber-300 hover:bg-slate-800" : "bg-slate-950/70 border-white/20"} ${roletaRodando ? "ring-2 ring-amber-300/70" : ""}`}
             data-testid="kart-item"
           >
             {hud.item
@@ -1277,13 +1275,13 @@ export default function BateuKart({ onScore, onExit }: Props) {
         <>
           <div className="absolute bottom-6 left-4 flex gap-3">
             <button
-              className="w-16 h-16 rounded-full bg-slate-900/80 border-2 border-white/25 grid place-items-center active:bg-slate-700"
+              className="w-16 h-16 rounded-full bg-slate-950/80 border-2 border-white/30 grid place-items-center active:bg-slate-700 shadow-lg"
               onPointerDown={() => motorRef.current?.setEntrada({ virar: -1 })}
               onPointerUp={() => motorRef.current?.setEntrada({ virar: 0 })}
               onPointerLeave={() => motorRef.current?.setEntrada({ virar: 0 })}
             ><ArrowLeft className="w-7 h-7 text-white" /></button>
             <button
-              className="w-16 h-16 rounded-full bg-slate-900/80 border-2 border-white/25 grid place-items-center active:bg-slate-700"
+              className="w-16 h-16 rounded-full bg-slate-950/80 border-2 border-white/30 grid place-items-center active:bg-slate-700 shadow-lg"
               onPointerDown={() => motorRef.current?.setEntrada({ virar: 1 })}
               onPointerUp={() => motorRef.current?.setEntrada({ virar: 0 })}
               onPointerLeave={() => motorRef.current?.setEntrada({ virar: 0 })}
@@ -1291,14 +1289,14 @@ export default function BateuKart({ onScore, onExit }: Props) {
           </div>
           <div className="absolute bottom-40 right-4 flex flex-col gap-2">
             <button
-              className="w-14 h-14 rounded-full bg-emerald-700/90 border-2 border-emerald-400/50 grid place-items-center active:bg-emerald-600"
+              className="w-14 h-14 rounded-full bg-emerald-600/95 border-2 border-emerald-300/70 grid place-items-center active:bg-emerald-500 shadow-lg"
               onPointerDown={() => motorRef.current?.setEntrada({ derrapar: true })}
               onPointerUp={() => motorRef.current?.setEntrada({ derrapar: false })}
             ><Gauge className="w-6 h-6 text-white" /></button>
           </div>
           <div className="absolute bottom-6 right-4">
             <button
-              className="w-20 h-20 rounded-full bg-orange-600/90 border-2 border-orange-300/60 grid place-items-center active:bg-orange-500"
+              className="w-20 h-20 rounded-full bg-orange-500/95 border-2 border-amber-200/80 grid place-items-center active:bg-orange-400 shadow-[0_8px_24px_rgba(249,115,22,0.45)]"
               onPointerDown={() => motorRef.current?.setEntrada({ acelerar: true })}
               onPointerUp={() => motorRef.current?.setEntrada({ acelerar: false })}
               onPointerLeave={() => motorRef.current?.setEntrada({ acelerar: false })}

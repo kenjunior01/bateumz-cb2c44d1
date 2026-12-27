@@ -571,7 +571,7 @@ export default function MobileMenuDrawer() {
                           <span>{t("mob.alerts")}</span>
                           {unread > 0 && <span className="mob-notif-badge">{unread > 9 ? "9+" : unread}</span>}
                         </button>
-                        <button onClick={() => goOrAuth(role === "business" ? "/dashboard/settings" : userDashboardHref)} className="mob-footer-action">
+                        <button onClick={() => goOrAuth(role === "business" ? "/dashboard/settings" : "/profile")} className="mob-footer-action">
                           <Settings className="h-4 w-4" />
                           <span>{t("mob.settings")}</span>
                         </button>

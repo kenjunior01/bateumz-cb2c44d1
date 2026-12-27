@@ -26,12 +26,13 @@ const BottomTabBar = () => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const { sfx } = useSoundEffects();
-  const { menuOpen, toggleMenu } = useMobileNav();
+  const { menuOpen, toggleMenu, closeMenu } = useMobileNav();
 
   if (semNavGlobal(location.pathname)) return null;
 
   const go = (href: string) => {
     sfx.tabClick();
+    closeMenu();
     navigate(href);
   };
 

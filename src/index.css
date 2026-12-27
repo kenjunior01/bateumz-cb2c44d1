@@ -6249,8 +6249,8 @@ html[data-contraste="alto"] :where(a, button, summary, [tabindex]):focus-visible
   filter: blur(90px);
   animation: kart-ambiente-aurora 11s ease-in-out infinite;
 }
-.kart-ambiente-aurora-a { background: radial-gradient(circle, rgba(249,115,22,0.32), transparent 65%); }
-.kart-ambiente-aurora-b { background: radial-gradient(circle, rgba(190,60,220,0.22), transparent 65%); animation-delay: -5.5s; }
+.kart-ambiente-aurora-a { background: radial-gradient(circle, rgba(56,189,248,0.28), transparent 65%); }
+.kart-ambiente-aurora-b { background: radial-gradient(circle, rgba(249,115,22,0.3), transparent 65%); animation-delay: -5.5s; }
 
 @media (prefers-reduced-motion: reduce) {
   .kart-ultima-anim, .kart-chegada-flash, .kart-ambiente-linhas, .kart-ambiente-aurora { animation: none; }

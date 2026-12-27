@@ -244,8 +244,10 @@ const ArteKartCorpo = ({ id }: { id: KartId }) => {
       />
       {/* topo do corpo + brilho */}
       <rect x={baixo ? 30 : 32} y={corpoY} width={baixo ? 62 : 58} height={robusto ? 6 : 5} rx={2.5} fill={claro} opacity={0.85} />
-      {/* nariz */}
+      {/* nariz + faróis */}
       <path d={`M${baixo ? 92 : 90} ${corpoY + 3} q10 2 14 ${corpoH - 3} l-14 2 z`} fill={claro} />
+      <circle cx={baixo ? 100 : 98} cy={corpoY + 7} r="2.1" fill="#fff4c2" />
+      <circle cx={baixo ? 96 : 94} cy={corpoY + 9} r="1.5" fill="#ffe08a" />
       {/* blindagem (tanque — placas reais do produto: −golpes) */}
       {robusto && (
         <g fill={escuro} opacity={0.9}>

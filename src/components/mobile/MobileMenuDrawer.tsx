@@ -103,6 +103,8 @@ export default function MobileMenuDrawer() {
     const anterior = document.activeElement as HTMLElement | null;
     const entrada = requestAnimationFrame(() => folhaRef.current?.querySelector<HTMLElement>("[data-testid='menu-pesquisar']")?.focus());
     const aoTeclar = (e: KeyboardEvent) => {
+      /* menus de idioma/país vivem num portal no body: deixá-los gerir o próprio teclado */
+      if ((document.activeElement as HTMLElement | null)?.closest("[data-radix-popper-content-wrapper], [role='menu'], [role='listbox']")) return;
       if (e.key === "Escape") { setMenuOpen(false); return; }
       if (e.key !== "Tab" || !folhaRef.current) return;
       const focaveis = [...folhaRef.current.querySelectorAll<HTMLElement>("button, a[href], input, select, [tabindex]:not([tabindex='-1'])")]

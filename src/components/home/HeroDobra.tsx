@@ -24,7 +24,7 @@ const HeroDobra = () => {
       <div
         data-testid="home88-ambiente"
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] hidden lg:block"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] hidden md:block"
         style={{
           background:
             "radial-gradient(560px 260px at 18% 12%, hsl(var(--primary)/0.10), transparent 68%)," +
@@ -34,7 +34,7 @@ const HeroDobra = () => {
       <div className="relative container mx-auto max-w-6xl">
         <div
           data-testid="home85-dobra"
-          className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.05fr_minmax(330px,0.95fr)] lg:gap-8 lg:pt-2"
+          className="grid grid-cols-1 items-start gap-6 md:grid-cols-[1.05fr_minmax(280px,0.95fr)] md:gap-6 lg:grid-cols-[1.05fr_minmax(330px,0.95fr)] lg:gap-8 lg:pt-2"
         >
           <div className="min-w-0">
             <HeroPrincipal naDobra />

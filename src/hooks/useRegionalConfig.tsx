@@ -1,5 +1,6 @@
 import { useEffect, useState, useContext, createContext } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { sanitizeCss } from '@/lib/html';
 
 export interface RegionalBranding {
   id?: string;
@@ -225,7 +226,7 @@ export const applyRegionalBranding = (branding: RegionalBranding) => {
   if (branding.custom_css) {
     const styleElement = document.getElementById('regional-custom-styles') || document.createElement('style');
     styleElement.id = 'regional-custom-styles';
-    styleElement.innerHTML = branding.custom_css;
+    styleElement.textContent = sanitizeCss(branding.custom_css);
     if (!document.getElementById('regional-custom-styles')) {
       document.head.appendChild(styleElement);
     }

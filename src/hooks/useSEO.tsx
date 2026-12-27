@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import { serializeJsonLd } from "@/lib/html";
 
 const SITE_URL = "https://bateu.online";
 const SITE_NAME = "Bateu";
@@ -102,7 +103,7 @@ export function useSEO(opts: SEOOptions = {}) {
         <script
           key={i}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(item) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(item) }}
         />
       ))}
     </Helmet>

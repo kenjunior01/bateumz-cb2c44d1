@@ -68,8 +68,10 @@ export default function Contests() {
     );
   }, [contests, search]);
 
-  const active = filtered.filter((c) => c.status === "active" || c.status === "voting");
-  const past = filtered.filter((c) => c.status === "completed");
+  const encerrado = (c: Contest) =>
+    c.status === "completed" || (!!c.end_date && new Date(c.end_date).getTime() < Date.now() && c.status !== "voting");
+  const active = filtered.filter((c) => (c.status === "active" || c.status === "voting") && !encerrado(c));
+  const past = filtered.filter((c) => encerrado(c));
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!heroRef.current) return;
@@ -89,11 +91,11 @@ export default function Contests() {
   ];
 
   const ContestCard = ({ contest, index }: { contest: Contest; index: number }) => {
-    const status = statusMap[contest.status] || statusMap.active;
+    const status = encerrado(contest) ? statusMap.completed : (statusMap[contest.status] || statusMap.active);
     const isFeatured = (contest as any).featured;
     const isMultiPhase = (contest as any).contest_mode === "multi";
     const sponsor = (contest as any).sponsor_name;
-    const isLive = contest.status !== "completed";
+    const isLive = !encerrado(contest);
 
     return (
       <motion.div
@@ -113,23 +115,18 @@ export default function Contests() {
               <div className="absolute top-0 inset-x-0 h-1 z-10" style={{ background: "linear-gradient(90deg, " + THEME_P + ", " + THEME_A + ", " + THEME_P + ")" }} />
             )}
             <div className="relative aspect-[3/2] sm:aspect-[4/3] overflow-hidden" style={{ background: "rgba(255,255,255,0.02)" }}>
+              <div className="absolute inset-0 flex items-center justify-center" style={{ background: "linear-gradient(135deg, rgba(168,85,247,0.18), rgba(251,191,36,0.08))" }}>
+                <Trophy className="h-10 w-10 text-amber-300/70" />
+              </div>
               {contest.image_url ? (
                 <img
                   src={contest.image_url}
-                  alt={contest.title}
+                  alt=""
                   loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"
+                  className="relative w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"
+                  onError={(e) => { e.currentTarget.style.display = "none"; }}
                 />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center" style={{ background: "linear-gradient(135deg, hsl(220 70% 18% / 0.08), hsl(352 73% 50% / 0.04))" }}>
-                  <motion.div
-                    animate={{ rotate: [0, 5, -5, 0] }}
-                    transition={{ repeat: Infinity, duration: 4 }}
-                  >
-                    <Trophy className="h-12 w-12" style={{ color: THEME_P, opacity: 0.3 }} />
-                  </motion.div>
-                </div>
-              )}
+              ) : null}
 
               <div
                 className="absolute top-2 left-2 sm:top-3 sm:left-3 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-bold shadow-lg"
@@ -168,7 +165,7 @@ export default function Contests() {
             </div>
 
             <div className="p-3 sm:p-4 space-y-2">
-              <h3 className="font-display text-xs sm:text-sm md:text-base font-bold text-foreground line-clamp-2 leading-tight transition-colors group-hover:text-primary">
+              <h3 className="font-display text-xs sm:text-sm md:text-base font-bold text-zinc-50 line-clamp-2 leading-tight transition-colors group-hover:text-primary">
                 {contest.title}
               </h3>
               {contest.description && (
@@ -194,8 +191,8 @@ export default function Contests() {
                 </div>
               )}
               {/* ⭐ REA touch-first: CTA sempre visível — nunca escondido atrás de hover */}
-              <div className="pt-1 flex items-center gap-1 text-xs font-bold" style={{ color: THEME_P }}>
-                <span>Participar</span> <ArrowRight className="h-3 w-3" />
+              <div className="pt-1 flex items-center gap-1 text-xs font-bold" style={{ color: isLive ? THEME_P : "#a1a1aa" }}>
+                <span>{isLive ? "Participar" : "Ver resultado"}</span> <ArrowRight className="h-3 w-3" />
               </div>
             </div>
             <span className="sr-only">Participar no concurso {contest.title}</span>
@@ -206,8 +203,7 @@ export default function Contests() {
   };
 
   return (
-    <div className="min-h-screen bg-mesh-soft bg-noise pb-20 lg:pb-0">
-      <div className="hidden md:block"><Navbar /></div>
+    <div className="dark min-h-screen bg-[#0b0614] text-zinc-100 pb-20 lg:pb-0">
       <div className="floating-stars"><span /><span /><span /><span /><span /><span /><span /><span /></div>
       <div className="ambient-glow" />
 
@@ -216,6 +212,7 @@ export default function Contests() {
         searchValue={search}
         onSearchChange={setSearch}
         searchPlaceholder="Pesquisar concursos..."
+        sticky={false}
         categories={chips}
         activeCategory={tab}
         onCategoryChange={(id) => setTab(id as "active" | "past")}
@@ -251,7 +248,7 @@ export default function Contests() {
             </motion.div>
             <h1 className="text-4xl md:text-6xl font-black font-display tracking-tight mb-3">
               <span className="text-shimmer" style={{
-                "--shimmer-c1": "hsl(var(--foreground))",
+                "--shimmer-c1": "#f8fafc",
                 "--shimmer-c2": "hsl(352 73% 50% / 0.6)",
               } as React.CSSProperties}>Concursos</span>
             </h1>
@@ -342,7 +339,7 @@ export default function Contests() {
                     <p className="text-sm text-muted-foreground/50 mt-1">Fica atento — novos concursos em breve!</p>
                   </div>
                 ) : (
-                  <div className="grid gap-3 sm:gap-4 md:gap-6 grid-cols-2 lg:grid-cols-3" data-testid="concursos-grid">
+                  <div className="grid gap-3 sm:gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" data-testid="concursos-grid">
                     {active.map((c, i) => <ContestCard key={c.id} contest={c} index={i} />)}
                   </div>
                 )}
@@ -366,7 +363,7 @@ export default function Contests() {
                     <p className="text-lg font-bold text-muted-foreground">Nenhum concurso encerrado.</p>
                   </div>
                 ) : (
-                  <div className="grid gap-3 sm:gap-4 md:gap-6 grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-3 sm:gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                     {past.map((c, i) => <ContestCard key={c.id} contest={c} index={i} />)}
                   </div>
                 )}

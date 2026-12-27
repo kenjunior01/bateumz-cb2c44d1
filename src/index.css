@@ -6249,11 +6249,161 @@ html[data-contraste="alto"] :where(a, button, summary, [tabindex]):focus-visible
   filter: blur(90px);
   animation: kart-ambiente-aurora 11s ease-in-out infinite;
 }
-.kart-ambiente-aurora-a { background: radial-gradient(circle, rgba(249,115,22,0.32), transparent 65%); }
-.kart-ambiente-aurora-b { background: radial-gradient(circle, rgba(190,60,220,0.22), transparent 65%); animation-delay: -5.5s; }
+.kart-ambiente-aurora-a { background: radial-gradient(circle, rgba(56,189,248,0.28), transparent 65%); }
+.kart-ambiente-aurora-b { background: radial-gradient(circle, rgba(249,115,22,0.3), transparent 65%); animation-delay: -5.5s; }
 
 @media (prefers-reduced-motion: reduce) {
   .kart-ultima-anim, .kart-chegada-flash, .kart-ambiente-linhas, .kart-ambiente-aurora { animation: none; }
   .kart-chegada-flash { opacity: 0; } /* decorativo: nem aparece estático */
   .kart-ultima-anim { opacity: 1; transform: none; } /* o TEXTO continua honesto */
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   v100 — dispositivo + psicologia de área
+   Telemóvel: polegar, barra inferior, um foco.
+   Tablet: duas colunas, alvos maiores, menus da área à vista.
+   Desktop: vitrine larga, navbar completa.
+   Cores: ouro/violeta = esperança do prémio · âmbar = urgência do leilão
+   · ciano = confiança do mercado · verde = jogo · ciano/violeta = competição.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.area-mercado {
+  --area-bg: #070b12;
+  --area-text: #f8fafc;
+  --area-text-muted: #94a3b8;
+  --area-accent: #22d3ee;
+  background:
+    radial-gradient(900px 420px at 12% -10%, rgba(34, 211, 238, 0.12), transparent 60%),
+    radial-gradient(700px 380px at 92% 8%, rgba(232, 121, 249, 0.10), transparent 58%),
+    #070b12;
+}
+
+.area-leiloes {
+  --area-bg: #060608;
+  --area-accent: #ff7b00;
+  background:
+    radial-gradient(800px 380px at 50% -12%, rgba(255, 123, 0, 0.16), transparent 62%),
+    #060608;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .mob-topbar {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .mob-topbar .flex.items-center.justify-between {
+    min-height: 56px;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  .mob-bottom-bar {
+    padding: 0 18px 8px;
+  }
+  .mob-bottom-bar-inner {
+    border-radius: 22px;
+    padding: 8px 10px 8px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .mob-bottom-tab-label,
+  .mob-world-fab-label {
+    font-size: 11px;
+  }
+  .area-jogos main,
+  .area-sorteios main,
+  .area-esports main,
+  .area-mercado main {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .area-mercado header h1,
+  .area-leiloes h1 {
+    letter-spacing: -0.03em;
+  }
+}
+
+/* ═══ Navegação lateral (≥768 px): rail no tablet, barra lateral persistente no desktop ═══ */
+:root { --nav-lateral: 0px; }
+@media (min-width: 768px) {
+  html.com-nav-lateral { --nav-lateral: 76px; }
+  /* o recuo fica no contentor da página (filho directo): enquanto a transição lhe põe
+     transform/filter, os `fixed` das páginas medem a partir dele e não se deslocam a dobrar */
+  html.com-nav-lateral #conteudo-principal > *,
+  html.com-nav-lateral .mob-topbar {
+    padding-left: var(--nav-lateral);
+    transition: padding-left 0.2s ease;
+  }
+  html.com-nav-lateral .navbar-principal { display: none; }
+}
+@media (min-width: 1280px) {
+  html.com-nav-lateral.nav-lateral-aberta { --nav-lateral: 248px; }
+}
+.nav-lateral {
+  --nav-acento: 199 89% 60%;
+  background: linear-gradient(180deg, hsl(222 30% 11%) 0%, hsl(224 32% 8%) 100%);
+  color: hsl(210 25% 92%);
+  border-right: 1px solid hsl(220 20% 100% / 0.06);
+  transition: width 0.2s ease;
+}
+.nav-lateral .text-muted-foreground { color: hsl(215 16% 64%); }
+.nav-lateral .border-border\/40 { border-color: hsl(220 20% 100% / 0.07); }
+.nav-lateral-scroll { scrollbar-width: thin; scrollbar-color: hsl(220 20% 100% / 0.12) transparent; }
+.nav-rail-item {
+  display: flex;
+  min-height: 56px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 14px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  color: hsl(215 16% 70%);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.nav-rail-item:hover { background: hsl(220 20% 100% / 0.06); color: #fff; }
+.nav-rail-item-ativo { background: hsl(var(--nav-acento) / 0.16); color: #fff; }
+.nav-rail-item-ativo svg { color: hsl(var(--nav-acento)); }
+.nav-lateral-item {
+  display: flex;
+  height: 40px;
+  align-items: center;
+  gap: 12px;
+  border-radius: 12px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: hsl(210 20% 86%);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.nav-lateral-item svg { color: hsl(215 16% 62%); }
+.nav-lateral-item:hover { background: hsl(220 20% 100% / 0.06); color: #fff; }
+.nav-lateral-item-ativo {
+  background: hsl(var(--nav-acento) / 0.14);
+  box-shadow: inset 3px 0 0 hsl(var(--nav-acento));
+  color: #fff;
+  font-weight: 600;
+}
+.nav-lateral-item-ativo svg,
+.nav-lateral-item-destaque svg { color: hsl(var(--nav-acento)); }
+.nav-lateral-item-destaque { border: 1px solid hsl(var(--nav-acento) / 0.3); background: hsl(var(--nav-acento) / 0.07); }
+.nav-lateral-mundo {
+  display: grid;
+  height: 40px;
+  place-items: center;
+  border-radius: 12px;
+  background: hsl(220 20% 100% / 0.06);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: hsl(210 20% 86%);
+  transition: background-color 0.15s ease;
+}
+.nav-lateral-mundo:hover { background: hsl(220 20% 100% / 0.1); }
+.nav-lateral-mundo-ativo { background: hsl(var(--nav-acento)); color: hsl(222 40% 10%); }

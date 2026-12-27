@@ -19,6 +19,9 @@ import {
   Swords,
   Building2,
   KeyRound,
+  Target,
+  Medal,
+  LineChart,
 } from "lucide-react";
 import bateuLogo from "@/assets/bateu-logo.png";
 import { NavLink } from "@/components/NavLink";
@@ -60,6 +63,9 @@ const gameItems = [
   { title: "Gestão de Live", url: "/dashboard/live-manager", icon: Gamepad2 },
   { title: "Esports", url: "/dashboard/esports", icon: Swords },
   { title: "Esports Avançado", url: "/dashboard/esports-advanced", icon: Swords },
+  { title: "Torneios", url: "/dashboard/tournaments", icon: Target },
+  { title: "Ligas", url: "/dashboard/leagues", icon: Medal },
+  { title: "Estatísticas de Live", url: "/dashboard/live-stats", icon: LineChart },
 ];
 
 const communityItems = [

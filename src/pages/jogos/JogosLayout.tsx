@@ -75,7 +75,7 @@ export default function JogosLayout() {
       />
 
       <nav
-        className="fixed top-0 left-0 right-0 h-14 z-50"
+        className="fixed top-0 left-[var(--nav-lateral,0px)] right-0 h-14 z-50"
         style={{
           background: 'linear-gradient(180deg, rgba(13,17,23,0.98) 0%, rgba(13,17,23,0.92) 100%)',
           borderBottom: '1px solid rgba(46, 160, 67, 0.1)',
@@ -105,7 +105,7 @@ export default function JogosLayout() {
               >
                 <Gamepad2 className="w-4 h-4 text-[#2ea043] relative z-10" />
               </div>
-              <div className="hidden sm:flex flex-col relative">
+              <div className="hidden xl:flex flex-col relative max-h-10 overflow-hidden">
                 {/* v94: o GlowOrb renderiza-se com «relative» próprio (vence o «absolute»
                     passado no className) e OCUAVA 80px de fluxo — a coluna media 114px numa
                     nav de 56px e o «JOGOS ONLINE» saía pela borda inferior (y51..71).
@@ -135,7 +135,7 @@ export default function JogosLayout() {
             </button>
           </div>
 
-          <div className="hidden lg:flex items-center gap-0.5 absolute left-1/2 -translate-x-1/2">
+          <div className="hidden md:flex min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto px-2">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.path);
@@ -143,7 +143,7 @@ export default function JogosLayout() {
                 <button
                   key={item.path}
                   onClick={() => handleNavClick(item.path)}
-                  className={"relative flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 rounded-md " + (active ? 'text-white' : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]')}
+                  className={"relative flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold transition-all duration-200 rounded-md lg:px-3.5 " + (active ? 'text-white' : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.03]')}
                 >
                   {active && (
                     <motion.div
@@ -165,11 +165,11 @@ export default function JogosLayout() {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <div className="hidden sm:flex items-center">
+            <div className="hidden lg:flex items-center">
               <SoundSettings />
             </div>
             <motion.div
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-md"
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-md"
               style={{
                 background: 'rgba(46, 160, 67, 0.08)',
                 border: '1px solid rgba(46, 160, 67, 0.15)',
@@ -191,7 +191,7 @@ export default function JogosLayout() {
                 if (!mobileMenuOpen) { sfx.modalOpen(); } else { sfx.modalClose(); }
                 setMobileMenuOpen(!mobileMenuOpen);
               }}
-              className="lg:hidden flex items-center justify-center w-8 h-8 rounded-lg text-zinc-500 hover:text-[#2ea043] hover:bg-[#2ea043]/5 transition-all duration-200"
+              className="hidden items-center justify-center w-8 h-8 rounded-lg text-zinc-500 hover:text-[#2ea043] hover:bg-[#2ea043]/5 transition-all duration-200"
               aria-label="Menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -206,7 +206,7 @@ export default function JogosLayout() {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.25, ease: 'easeInOut' }}
-              className="lg:hidden overflow-hidden"
+              className="md:hidden overflow-hidden"
               style={{
                 background: 'rgba(13,17,23,0.98)',
                 borderBottom: '1px solid rgba(46, 160, 67, 0.06)',
@@ -248,15 +248,39 @@ export default function JogosLayout() {
         </AnimatePresence>
       </nav>
 
-      <div className="fixed top-14 left-0 right-0 h-px z-50"
+      <div className="fixed top-14 left-[var(--nav-lateral,0px)] right-0 h-px z-50"
         style={{
           background: 'linear-gradient(90deg, transparent 0%, rgba(46, 160, 67, 0.3) 30%, rgba(88, 166, 255, 0.2) 60%, transparent 100%)',
         }}
       />
 
       <div className="h-14" />
+      <nav
+        className="md:hidden sticky top-14 z-40 flex gap-1.5 overflow-x-auto px-3 py-2 scrollbar-none"
+        style={{ background: 'rgba(13,17,23,0.96)', borderBottom: '1px solid rgba(46, 160, 67, 0.12)' }}
+        aria-label="Secções de jogos"
+      >
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = isActive(item.path);
+          return (
+            <button
+              key={`mob-${item.path}`}
+              onClick={() => handleNavClick(item.path)}
+              className={"shrink-0 inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-xs font-bold " + (active ? "text-white" : "text-zinc-400")}
+              style={active ? {
+                background: 'linear-gradient(135deg, rgba(46, 160, 67, 0.2), rgba(88, 166, 255, 0.1))',
+                border: '1px solid rgba(46, 160, 67, 0.3)',
+              } : { background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
+            >
+              <Icon className={"h-3.5 w-3.5 " + (active ? "text-[#3fb950]" : "")} />
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
       <ScrollReveal direction='up' delay={100} threshold={0.01}>
-      <main className="relative z-10">
+      <main className="relative z-10 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
         <CardTilt
           className="w-full"
           maxTilt={1.5}

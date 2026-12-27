@@ -126,30 +126,42 @@ export default function ParticleTrail({
     };
   }, []);
 
+  // A camada de captura não pode tapar menus nem botões. O rasto segue o
+  // ponteiro na janela e só desenha quando ele está sobre o canvas.
+  useEffect(() => {
+    if (!enabled) return;
+    const localPoint = (clientX: number, clientY: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return null;
+      const rect = canvas.getBoundingClientRect();
+      const inside = clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
+      isHovering.current = inside;
+      if (!inside) return null;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    };
+    const onMouseMove = (e: MouseEvent) => {
+      const point = localPoint(e.clientX, e.clientY);
+      if (point) spawnParticle(point.x, point.y);
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      const point = localPoint(touch.clientX, touch.clientY);
+      if (point) spawnParticle(point.x, point.y);
+    };
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('touchmove', onTouchMove);
+    };
+  }, [enabled, spawnParticle]);
+
   return (
-    <>
-      <canvas
-        ref={canvasRef}
-        className={`absolute inset-0 pointer-events-none ${className}`}
-        style={{ zIndex: 40 }}
-      />
-      {enabled && (
-        <div
-          className="absolute inset-0"
-          style={{ zIndex: 41 }}
-          onMouseMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            spawnParticle(e.clientX - rect.left, e.clientY - rect.top);
-          }}
-          onTouchMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const touch = e.touches[0];
-            spawnParticle(touch.clientX - rect.left, touch.clientY - rect.top);
-          }}
-          onMouseEnter={() => { isHovering.current = true; }}
-          onMouseLeave={() => { isHovering.current = false; }}
-        />
-      )}
-    </>
+    <canvas
+      ref={canvasRef}
+      className={`absolute inset-0 pointer-events-none ${className}`}
+      aria-hidden="true"
+    />
   );
 }

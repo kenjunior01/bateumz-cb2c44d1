@@ -1,19 +1,42 @@
 import * as React from "react";
 
 const MOBILE_BREAKPOINT = 768;
+const DESKTOP_BREAKPOINT = 1024;
 
-export function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState<boolean | undefined>(undefined);
+export type DeviceKind = "mobile" | "tablet" | "desktop";
+
+function readDevice(): DeviceKind {
+  if (typeof window === "undefined") return "desktop";
+  const w = window.innerWidth;
+  if (w < MOBILE_BREAKPOINT) return "mobile";
+  if (w < DESKTOP_BREAKPOINT) return "tablet";
+  return "desktop";
+}
+
+export function useDevice(): DeviceKind {
+  const [device, setDevice] = React.useState<DeviceKind>(readDevice);
 
   React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-    const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+    const onChange = () => setDevice(readDevice());
+    const mobile = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
+    const desktop = window.matchMedia(`(min-width: ${DESKTOP_BREAKPOINT}px)`);
+    mobile.addEventListener("change", onChange);
+    desktop.addEventListener("change", onChange);
+    onChange();
+    return () => {
+      mobile.removeEventListener("change", onChange);
+      desktop.removeEventListener("change", onChange);
     };
-    mql.addEventListener("change", onChange);
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    return () => mql.removeEventListener("change", onChange);
   }, []);
 
-  return !!isMobile;
+  return device;
+}
+
+export function useIsMobile() {
+  const device = useDevice();
+  return device === "mobile";
+}
+
+export function useIsTablet() {
+  return useDevice() === "tablet";
 }

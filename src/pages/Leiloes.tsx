@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Gavel, Timer, TrendingUp, Eye, Heart, Search, ShieldCheck, MapPin,
-  Flame, CalendarClock, CheckCircle2, Wallet, Zap, Users, ChevronRight,
+  Flame, CalendarClock, CheckCircle2, Wallet, Zap, Users, ChevronRight, ChevronLeft, Store,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,8 @@ import {
   type Leilao, type LeilaoStatus, type LeilaoCategoria,
 } from "@/lib/leiloes";
 import { formatMZN } from "@/lib/currency";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 
 /**
  * Leilões — Casa de Leilões ao Vivo da Bateu.
@@ -169,10 +171,41 @@ export default function Leiloes() {
   ];
 
   return (
-    <div className="min-h-screen text-white" style={{ background: "var(--area-bg, #060608)" }}>
+    <div className="area-leiloes dark min-h-screen text-white" style={{ background: "var(--area-bg, #060608)" }}>
+      <Navbar />
+      <header
+        className="lg:hidden sticky top-0 z-40 flex h-14 items-center gap-2 px-3"
+        style={{ background: "rgba(6,6,8,0.96)", borderBottom: "1px solid rgba(255,123,0,0.18)", backdropFilter: "blur(18px)" }}
+      >
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400"
+          aria-label="Voltar"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: "rgba(255,123,0,0.12)", border: "1px solid rgba(255,123,0,0.28)" }}>
+          <Gavel className="h-4 w-4" style={{ color: ACCENT }} />
+        </div>
+        <div className="min-w-0">
+          <div className="truncate text-sm font-black tracking-wide">Casa de Leilões</div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: ACCENT }}>
+            {aoVivoCount} ao vivo agora
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate("/marketplace")}
+          className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold"
+          style={{ color: "#67e8f9", background: "rgba(34,211,238,0.1)", border: "1px solid rgba(34,211,238,0.25)" }}
+        >
+          <Store className="h-3.5 w-3.5" /> Mercado
+        </button>
+      </header>
       {/* ─── HERO ─── */}
       <section
-        className="relative overflow-hidden pt-10 pb-8 px-4 sm:px-6"
+        className="relative overflow-hidden pt-6 pb-8 px-4 sm:px-6 lg:pt-24"
         style={{ background: `radial-gradient(ellipse 70% 90% at 50% -10%, ${ACCENT}1f, transparent 60%), linear-gradient(180deg, #0a0705, #060608)` }}
       >
         <div className="max-w-6xl mx-auto">
@@ -185,7 +218,7 @@ export default function Leiloes() {
               Casa de Leilões · {aoVivoCount} ao vivo agora
             </span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
             Leilões <span style={{ color: ACCENT }}>ao Vivo</span> ⚡
           </h1>
           <p className="mt-2 text-sm sm:text-base text-zinc-400 max-w-2xl">
@@ -211,7 +244,7 @@ export default function Leiloes() {
       </section>
 
       {/* ─── FILTROS ─── */}
-      <div className="sticky top-0 z-30 px-4 sm:px-6 py-3 backdrop-blur-xl" style={{ background: "rgba(6,6,8,0.85)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+      <div className="sticky top-14 z-30 px-4 sm:px-6 py-3 backdrop-blur-xl lg:top-[72px]" style={{ background: "rgba(6,6,8,0.85)", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
         <div className="max-w-6xl mx-auto flex flex-col gap-3">
           <div className="flex items-center gap-2">
             <div className="relative flex-1 max-w-xs">
@@ -290,7 +323,7 @@ export default function Leiloes() {
             )}
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="lista-leiloes">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3" data-testid="lista-leiloes">
             {filtrados.map((l, i) => (
               <CardLeilao key={l.id} l={l} index={i} navigate={navigate} />
             ))}
@@ -320,6 +353,7 @@ export default function Leiloes() {
           </div>
         </section>
       </main>
+      <Footer />
     </div>
   );
 }

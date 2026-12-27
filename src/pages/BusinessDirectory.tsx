@@ -15,6 +15,7 @@ import MobileDiscoveryHeader from "@/components/meituan/MobileDiscoveryHeader";
 import MeituanSkeleton from "@/components/meituan/MeituanSkeleton";
 import { Helmet } from "react-helmet-async";
 import { getPublicBaseUrl } from "@/lib/publicUrl";
+import { serializeJsonLd } from "@/lib/html";
 import { COUNTRIES, getRegions } from "@/lib/regions";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -455,7 +456,7 @@ export default function BusinessDirectory() {
           content={t("biz.seo.og_desc")}
         />
         <script type="application/ld+json">
-          {JSON.stringify({
+          {serializeJsonLd({
             "@context": "https://schema.org",
             "@type": "CollectionPage",
             name: t("biz.title1") + " " + t("biz.title2"),

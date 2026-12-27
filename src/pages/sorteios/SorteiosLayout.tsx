@@ -5,7 +5,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Ticket, Gift, Crown, Star, ChevronLeft,
-  Menu, X, Sparkles, Trophy, Flame, Calendar,
+  Menu, X, Sparkles, Trophy, Flame, Calendar, Store,
 } from 'lucide-react';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
 import SoundSettings from '@/components/SoundSettings';
@@ -16,10 +16,11 @@ import ShimmerText from '@/components/ui/ShimmerText';
 import ScrollReveal from '@/components/ui/ScrollReveal';
 
 const NAV_ITEMS = [
-  { icon: Ticket, label: 'Sorteios', path: '/marketplace' },
+  { icon: Store, label: 'Mercado', path: '/marketplace' },
+  { icon: Ticket, label: 'Sorteios', path: '/marketplace?tab=raffles' },
   { icon: Trophy, label: 'Concursos', path: '/concursos' },
   { icon: Flame, label: 'Instant Win', path: '/instant-win' },
-  { icon: Calendar, label: 'Historico', path: '/historico' },
+  { icon: Calendar, label: 'Histórico', path: '/historico' },
   { icon: Gift, label: 'Meus Bilhetes', path: '/my-tickets' },
 ];
 
@@ -29,7 +30,12 @@ export default function SorteiosLayout() {
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const isActive = (path: string) => location.pathname.startsWith(path);
+  const isMercado = location.pathname.startsWith('/marketplace');
+  const isActive = (path: string) => {
+    if (path === '/marketplace') return location.pathname.startsWith('/marketplace') && !location.search.includes('tab=raffles');
+    if (path.startsWith('/marketplace?')) return location.pathname.startsWith('/marketplace') && location.search.includes('tab=raffles');
+    return location.pathname.startsWith(path);
+  };
 
   const handleNavClick = (path: string) => {
     sfx.tabClick();
@@ -39,18 +45,20 @@ export default function SorteiosLayout() {
 
   return (
     <div
-      className="area-sorteios min-h-screen relative"
-      style={{ background: 'var(--area-bg)', color: 'var(--area-text)' }}
+      className={`${isMercado ? 'area-mercado' : 'area-sorteios'} min-h-screen relative overflow-x-hidden`}
+      style={{ background: 'var(--area-bg)', color: isMercado ? '#f8fafc' : 'var(--area-text)' }}
     >
       <div className="area-floating-particles">
         <span /><span /><span /><span /><span /><span />
       </div>
 
       <nav
-        className="fixed top-0 left-0 right-0 h-14 z-50"
+        className="fixed top-0 left-[var(--nav-lateral,0px)] right-0 h-14 z-50"
         style={{
-          background: 'linear-gradient(180deg, rgba(11,5,21,0.98) 0%, rgba(11,5,21,0.92) 100%)',
-          borderBottom: '1px solid rgba(168, 85, 247, 0.1)',
+          background: isMercado
+            ? 'linear-gradient(180deg, rgba(7,11,18,0.98) 0%, rgba(7,11,18,0.92) 100%)'
+            : 'linear-gradient(180deg, rgba(11,5,21,0.98) 0%, rgba(11,5,21,0.92) 100%)',
+          borderBottom: isMercado ? '1px solid rgba(34, 211, 238, 0.14)' : '1px solid rgba(168, 85, 247, 0.1)',
           backdropFilter: 'blur(20px)',
         }}
       >
@@ -72,37 +80,43 @@ export default function SorteiosLayout() {
               <div
                 className="relative flex items-center justify-center w-9 h-9 rounded-xl overflow-hidden"
                 style={{
-                  background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(245, 158, 11, 0.15))',
-                  border: '1px solid rgba(168, 85, 247, 0.2)',
+                  background: isMercado
+                    ? 'linear-gradient(135deg, rgba(34, 211, 238, 0.18), rgba(232, 121, 249, 0.12))'
+                    : 'linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(245, 158, 11, 0.15))',
+                  border: isMercado ? '1px solid rgba(34, 211, 238, 0.28)' : '1px solid rgba(168, 85, 247, 0.2)',
                 }}
               >
-                <Crown className="w-4 h-4 text-[#a855f7] relative z-10" />
+                {isMercado
+                  ? <Store className="w-4 h-4 text-cyan-300 relative z-10" />
+                  : <Crown className="w-4 h-4 text-[#a855f7] relative z-10" />}
               </div>
-              <div className="hidden sm:flex flex-col relative">
-                <GlowOrb
-                  className="absolute -top-8 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
-                  color="#a855f7"
-                  secondaryColor="#fbbf24"
-                  size={80}
-                  intensity={0.5}
-                  speed={6}
-                  orbitRadius={0}
-                  enableTrail={false}
-                />
+              <div className="hidden xl:flex flex-col relative max-h-10 overflow-hidden">
+                <span className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden" aria-hidden="true">
+                  <GlowOrb
+                    className="absolute -top-8 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                    color={isMercado ? '#22d3ee' : '#a855f7'}
+                    secondaryColor={isMercado ? '#e879f9' : '#fbbf24'}
+                    size={80}
+                    intensity={0.5}
+                    speed={6}
+                    orbitRadius={0}
+                    enableTrail={false}
+                  />
+                </span>
                 <span
                   className="text-sm font-black tracking-wide sorteios-glow-purple"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  SORTEIOS & PREMIOS
+                  {isMercado ? 'MERCADO BATEU' : 'SORTEIOS & PREMIOS'}
                 </span>
-                <span className="text-[9px] tracking-widest text-[#a855f7]/40 font-medium uppercase">
-                  Ganhe. Sonhe. Conquiste.
+                <span className={`text-[9px] tracking-widest font-medium uppercase ${isMercado ? 'text-cyan-400/50' : 'text-[#a855f7]/40'}`}>
+                  {isMercado ? 'Procura. Confia. Leva.' : 'Ganhe. Sonhe. Conquiste.'}
                 </span>
               </div>
             </button>
           </div>
 
-          <div className="hidden lg:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
+          <div className="hidden md:flex min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto px-2">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.path);
@@ -110,7 +124,7 @@ export default function SorteiosLayout() {
                 <button
                   key={item.path}
                   onClick={() => handleNavClick(item.path)}
-                  className={"relative flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold transition-all duration-300 rounded-full " + (active ? 'text-white' : 'hover:text-white/80')}
+                  className={"relative flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold transition-all duration-300 rounded-full lg:px-3.5 " + (active ? 'text-white' : 'hover:text-white/80')}
                   style={!active ? { color: 'var(--area-text-muted)' } : {}}
                 >
                   {active && (
@@ -118,14 +132,16 @@ export default function SorteiosLayout() {
                       layoutId="sorteios-nav-active"
                       className="absolute inset-0 rounded-full"
                       style={{
-                        background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(236, 72, 153, 0.1))',
-                        border: '1px solid rgba(168, 85, 247, 0.25)',
-                        boxShadow: '0 0 20px rgba(168, 85, 247, 0.08)',
+                        background: isMercado
+                          ? 'linear-gradient(135deg, rgba(34, 211, 238, 0.16), rgba(232, 121, 249, 0.1))'
+                          : 'linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(236, 72, 153, 0.1))',
+                        border: isMercado ? '1px solid rgba(34, 211, 238, 0.28)' : '1px solid rgba(168, 85, 247, 0.25)',
+                        boxShadow: isMercado ? '0 0 20px rgba(34, 211, 238, 0.1)' : '0 0 20px rgba(168, 85, 247, 0.08)',
                       }}
                       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                     />
                   )}
-                  <Icon className={"relative z-10 w-3.5 h-3.5 " + (active ? 'text-[#c084fc]' : '')} />
+                  <Icon className={"relative z-10 w-3.5 h-3.5 " + (active ? (isMercado ? 'text-cyan-300' : 'text-[#c084fc]') : '')} />
                   <span className="relative z-10 whitespace-nowrap">{item.label}</span>
                 </button>
               );
@@ -133,11 +149,11 @@ export default function SorteiosLayout() {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <div className="hidden sm:flex items-center">
+            <div className="hidden lg:flex items-center">
               <SoundSettings />
             </div>
             <ButtonRipple
-              className="hidden sm:flex"
+              className="hidden lg:flex"
               rippleColor="#fbbf24"
               soundEffect={sfx.click}
             >
@@ -167,7 +183,7 @@ export default function SorteiosLayout() {
                 if (!mobileMenuOpen) { sfx.modalOpen(); } else { sfx.modalClose(); }
                 setMobileMenuOpen(!mobileMenuOpen);
               }}
-              className="lg:hidden flex items-center justify-center w-8 h-8 rounded-lg hover:text-[#a855f7] hover:bg-[#a855f7]/5 transition-all duration-200"
+              className="hidden items-center justify-center w-8 h-8 rounded-lg hover:text-[#a855f7] hover:bg-[#a855f7]/5 transition-all duration-200"
               style={{ color: 'var(--area-text-muted)' }}
               aria-label="Menu"
             >
@@ -183,7 +199,7 @@ export default function SorteiosLayout() {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.25, ease: 'easeInOut' }}
-              className="lg:hidden overflow-hidden"
+              className="md:hidden overflow-hidden"
               style={{
                 background: 'rgba(11,5,21,0.98)',
                 borderBottom: '1px solid rgba(168, 85, 247, 0.08)',
@@ -203,17 +219,19 @@ export default function SorteiosLayout() {
                       className={"flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 "}
                       style={active ? {
                         color: 'white',
-                        background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.12), rgba(236, 72, 153, 0.08))',
-                        border: '1px solid rgba(168, 85, 247, 0.2)',
+                        background: isMercado
+                          ? 'linear-gradient(135deg, rgba(34, 211, 238, 0.14), rgba(232, 121, 249, 0.08))'
+                          : 'linear-gradient(135deg, rgba(168, 85, 247, 0.12), rgba(236, 72, 153, 0.08))',
+                        border: isMercado ? '1px solid rgba(34, 211, 238, 0.24)' : '1px solid rgba(168, 85, 247, 0.2)',
                       } : { color: 'var(--area-text-muted)' }}
                     >
-                      <Icon className={"w-4 h-4 " + (active ? 'text-[#c084fc]' : '')} />
+                      <Icon className={"w-4 h-4 " + (active ? (isMercado ? 'text-cyan-300' : 'text-[#c084fc]') : '')} />
                       <span>{item.label}</span>
                       {active && (
                         <motion.div
                           layoutId="sorteios-mobile-indicator"
-                          className="ml-auto w-1.5 h-1.5 rounded-full bg-[#a855f7]"
-                          style={{ boxShadow: '0 0 8px rgba(168, 85, 247, 0.5)' }}
+                          className={`ml-auto w-1.5 h-1.5 rounded-full ${isMercado ? 'bg-cyan-400' : 'bg-[#a855f7]'}`}
+                          style={{ boxShadow: isMercado ? '0 0 8px rgba(34, 211, 238, 0.5)' : '0 0 8px rgba(168, 85, 247, 0.5)' }}
                           transition={{ type: 'spring', stiffness: 350, damping: 25 }}
                         />
                       )}
@@ -226,7 +244,7 @@ export default function SorteiosLayout() {
         </AnimatePresence>
       </nav>
 
-      <div className="fixed top-14 left-0 right-0 h-px z-50"
+      <div className="fixed top-14 left-[var(--nav-lateral,0px)] right-0 h-px z-50"
         style={{
           background: 'linear-gradient(90deg, transparent 0%, rgba(168, 85, 247, 0.4) 25%, rgba(251, 191, 36, 0.3) 50%, rgba(236, 72, 153, 0.2) 75%, transparent 100%)',
         }}
@@ -240,8 +258,37 @@ export default function SorteiosLayout() {
         spread={20}
       />
       <div className="h-14" />
+      <nav
+        className="md:hidden sticky top-14 z-40 flex gap-1.5 overflow-x-auto px-3 py-2 scrollbar-none"
+        style={{
+          background: 'rgba(8,6,16,0.96)',
+          borderBottom: isMercado ? '1px solid rgba(34, 211, 238, 0.14)' : '1px solid rgba(168, 85, 247, 0.14)',
+        }}
+        aria-label={isMercado ? "Secções do mercado" : "Secções de sorteios"}
+      >
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = isActive(item.path);
+          return (
+            <button
+              key={`mob-${item.path}`}
+              onClick={() => handleNavClick(item.path)}
+              className={"shrink-0 inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-xs font-bold " + (active ? "text-white" : "text-zinc-400")}
+              style={active ? {
+                background: isMercado
+                  ? 'linear-gradient(135deg, rgba(34, 211, 238, 0.18), rgba(232, 121, 249, 0.12))'
+                  : 'linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(251, 191, 36, 0.1))',
+                border: isMercado ? '1px solid rgba(34, 211, 238, 0.3)' : '1px solid rgba(168, 85, 247, 0.3)',
+              } : { background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
+            >
+              <Icon className={"h-3.5 w-3.5 " + (active ? (isMercado ? "text-cyan-300" : "text-[#c084fc]") : "")} />
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
       <ScrollReveal direction='up' delay={100} threshold={0.01}>
-      <main className="relative z-10">
+      <main className="relative z-10 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
         <Outlet />
       </main>
       </ScrollReveal>

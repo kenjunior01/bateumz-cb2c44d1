@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Sparkles, MessageCircle, Send, ChevronDown, Trophy, Star, Gift } from "lucide-react";
 import { useLocation } from "react-router-dom";
+import { useDevice } from "@/hooks/use-mobile";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -353,6 +354,10 @@ export default function MascotBuddy() {
 
   const userName = profile?.display_name || (lang === "en" ? "friend" : "amigo/a");
   const { context, mood } = useMemo(() => getRouteContext(location.pathname), [location.pathname]);
+  const device = useDevice();
+  // No telemóvel e no tablet a barra inferior e os CTAs ocupam o canto.
+  // A mascote fica no desktop, onde há espaço sem tapar acções.
+  const esconderMascote = device !== "desktop";
 
   // ── Track point milestones ──
   useEffect(() => {
@@ -550,7 +555,7 @@ export default function MascotBuddy() {
         ))}
       </AnimatePresence>
 
-      {!visible && !dismissed && (
+      {!visible && !dismissed && !esconderMascote && (
         <motion.button
           onClick={openChat}
           className="fixed bottom-20 right-3 sm:bottom-24 sm:right-4 z-50 rounded-full shadow-lg hover:shadow-xl transition-all shadow-[0_0_12px_hsl(var(--primary)/0.2)] hover:shadow-[0_0_20px_hsl(var(--primary)/0.35)]"

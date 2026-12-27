@@ -11,6 +11,7 @@ import bateuLogo from "@/assets/bateu-logo.png";
 import { abrirBuscaGlobal } from "@/components/search/GlobalSearch";
 // v26.2: contador de lives partilhado (1 pedido por app em vez de 1 por componente)
 import { getActiveLiveCount, subscribeActiveLiveCount } from "@/lib/liveCount";
+import { notificacoesDoRole, painelDoRole } from "@/lib/navegacao";
 
 const MobileTopBar = () => {
   const { user, role } = useAuth();
@@ -68,7 +69,7 @@ const MobileTopBar = () => {
   if (location.pathname.startsWith("/overlay")) return null;
 
   return (
-    <header className={"mob-topbar lg:hidden" + (scrolled ? " mob-topbar-scrolled" : "")}>
+    <header className={"mob-topbar lg:hidden" + (scrolled ? " mob-topbar-scrolled" : "")} data-device-nav="compact">
       <div className="flex items-center justify-between px-3 py-2">
         <Link to="/" className="flex items-center gap-2 shrink-0">
           <div className={"mob-topbar-logo " + (scrolled ? "mob-topbar-logo-sm" : "")}>
@@ -115,9 +116,7 @@ const MobileTopBar = () => {
           <button
             onClick={() => {
               if (!user) { navigate("/login"); return; }
-              /* só business/admin têm painel de notificações — users normais vão ao perfil (v14 fix) */
-              if (role === "business" || role === "admin" || role === "superadmin" || role === "regional_manager") navigate("/dashboard/notifications");
-              else navigate("/profile");
+              navigate(notificacoesDoRole(role));
             }}
             className="mob-topbar-icon-btn relative"
             aria-label={t("nav.notifications")}
@@ -141,7 +140,7 @@ const MobileTopBar = () => {
           </button>
           {/* avatar — versão de exemplo B */}
           <button
-            onClick={() => navigate(user ? "/profile" : "/login")}
+            onClick={() => navigate(user ? painelDoRole(role) : "/login")}
             className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-600 text-[11px] font-extrabold text-white shadow-md shadow-violet-600/30 active:scale-90 transition-transform"
             aria-label={t("nav.profile")}
           >

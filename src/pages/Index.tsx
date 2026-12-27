@@ -18,7 +18,7 @@
 // Tudo aqui são componentes REAIS de dados (supabase/locais).
 // ============================================================
 import { lazy, Suspense } from "react";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useDevice } from "@/hooks/use-mobile";
 import { useSEO } from "@/hooks/useSEO";
 import Navbar from "@/components/Navbar";
 import TrustBar from "@/components/TrustBar";
@@ -33,7 +33,9 @@ const ContinuePlayRail = lazy(() => import("@/components/home/ContinuePlayRail")
 const SorteiosConcursosRollUp = lazy(() => import("@/components/home/SorteiosConcursosRollUp").then(m => ({ default: m.default })));
 
 const Home = () => {
-  const isMobile = useIsMobile();
+  const device = useDevice();
+  const isMobile = device === "mobile";
+  const isTablet = device === "tablet";
 
   useSEO({
     title: "Jogos Online, Sorteios ao Vivo e Desporto",
@@ -57,8 +59,8 @@ const Home = () => {
     <div className="min-h-screen bg-background">
       {/* 1 · cabeçalho */}
       <TrustBar />
-      <Navbar />
-      <main id="conteudo-principal" className="pb-16 pt-20 lg:pt-20">
+      {!isTablet && <Navbar />}
+      <main id="conteudo-principal" className={isTablet ? "pb-24 pt-4" : "pb-16 pt-20 lg:pt-20"}>
         {/* pt-20: a navbar é FIXA (topo = fundo do banner de anúncio quando
             existe live activa, 0 caso contrário) — o respiro evita que a
             chamada principal nasça por baixo dela. */}

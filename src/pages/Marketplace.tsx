@@ -17,7 +17,6 @@ import {
   LayoutGrid, ArrowUpDown, ShieldCheck, Eye, Heart, MapPin, Zap, Clock, Sparkles,
 } from "lucide-react";
 import { formatMZN } from "@/lib/currency";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ActivityFeed from "@/components/ActivityFeed";
 import {
@@ -117,7 +116,7 @@ function MarketCard({ item, now }: { item: MarketItem; now: number }) {
     >
       <Link to={item.href} className="flex h-full flex-col">
         {/* mídia */}
-        <div className="relative h-36 w-full overflow-hidden bg-gradient-to-br from-zinc-800 to-zinc-900">
+        <div className="relative h-32 w-full overflow-hidden bg-gradient-to-br from-zinc-800 to-zinc-900 md:h-40 lg:h-44">
           {item.image ? (
             <img
               src={item.image}
@@ -215,7 +214,7 @@ export default function Marketplace() {
     if (tab === "raffles") setCat("sorteio");
     else if (tab === "contests") setCat("concurso");
     else if (tab === "games") setCat("jogo");
-    else if (tab === "all") setCat("all");
+    else setCat("all");
     const filter = searchParams.get("filter");
     switch (filter) {
       case "trending": setSort("popular"); break;
@@ -261,23 +260,32 @@ export default function Marketplace() {
   const counts = data?.counts;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] text-white">
-      <Navbar />
-
+    <div className="area-mercado min-h-screen text-white">
       {/* ═══ cabeçalho do mercado ═══ */}
       <header className="border-b border-white/10 bg-gradient-to-b from-zinc-900/80 to-transparent">
-        <div className="mx-auto max-w-6xl px-4 pb-4 pt-8">
+        <div className="mx-auto max-w-6xl px-4 pb-3 pt-3 md:pb-4 md:pt-8">
           <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
             <div className="mb-1 flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-cyan-400" />
               <span className="text-[11px] font-black uppercase tracking-[0.2em] text-cyan-400">Mercado Bateu</span>
             </div>
-            <h1 className="text-2xl font-black tracking-tight text-white md:text-4xl">
+            <h1 className="text-2xl font-black tracking-tight text-white md:text-4xl lg:text-5xl">
               Um mercado. <span className="bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-amber-400 bg-clip-text text-transparent">Tudo dentro.</span>
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-zinc-400">
+            <p className="mt-1 hidden max-w-2xl text-sm text-zinc-400 sm:block">
               Leilões ao vivo, produtos em prestações, alienação, sorteios premium e jogos — com busca instantânea, flash deals reais e vendedores verificados.
             </p>
+            <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold">
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-emerald-300">
+                <ShieldCheck className="h-3 w-3" /> Compra protegida
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/25 bg-amber-500/10 px-2.5 py-1 text-amber-300">
+                <Clock className="h-3 w-3" /> O que acaba primeiro aparece primeiro
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-2.5 py-1 text-cyan-300">
+                <Eye className="h-3 w-3" /> Preço e estado à vista
+              </span>
+            </div>
           </motion.div>
 
           {/* busca instantânea */}
@@ -340,8 +348,8 @@ export default function Marketplace() {
             data-testid="market-hero"
           >
             <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/15 via-fuchsia-500/10 to-amber-500/10" />
-            <div className="relative flex flex-col gap-4 p-5 md:flex-row md:items-center md:gap-8 md:p-8">
-              <div className="grid h-40 w-full shrink-0 place-items-center overflow-hidden rounded-2xl bg-black/30 text-7xl md:h-44 md:w-64">
+            <div className="relative flex flex-col gap-3 p-4 md:flex-row md:items-center md:gap-8 md:p-8">
+              <div className="grid h-16 w-full shrink-0 place-items-center overflow-hidden rounded-2xl bg-black/30 text-4xl sm:h-32 md:h-44 md:w-64 md:text-7xl">
                 {hero.image ? (
                   <img src={hero.image} alt={hero.title} className="h-full w-full object-cover" loading="lazy" />
                 ) : (
@@ -373,17 +381,17 @@ export default function Marketplace() {
                     <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs font-black text-white">−{hero.discountPct}%</span>
                   )}
                 </div>
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                   <Link
                     to={hero.href}
                     data-testid="market-hero-cta"
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-5 py-2.5 text-sm font-black text-white shadow-lg shadow-cyan-500/25 transition-transform hover:scale-[1.03]"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3 py-2.5 text-sm font-black text-white shadow-lg shadow-cyan-500/25 transition-transform hover:scale-[1.03] sm:px-5"
                   >
                     <Zap className="h-4 w-4" /> {hero.kind === "leilao" ? "Dar lance agora" : "Ver agora"}
                   </Link>
                   <button
                     onClick={() => { setCat(hero.kind); document.getElementById("market-grid-sec")?.scrollIntoView({ behavior: "smooth" }); }}
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-bold text-white backdrop-blur hover:border-white/30"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm font-bold text-white backdrop-blur hover:border-white/30 sm:px-5"
                   >
                     Ver mais {kindLabel(hero.kind).toLowerCase()}s
                   </button>
@@ -500,7 +508,7 @@ export default function Marketplace() {
               </div>
             </motion.div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4" data-testid="market-grid">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-testid="market-grid">
               <AnimatePresence initial={false}>
                 {filtered.map((item) => (
                   <MarketCard key={item.id} item={item} now={now} />

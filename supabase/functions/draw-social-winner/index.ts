@@ -116,8 +116,17 @@ Deno.serve(async (req) => {
       raffle_id: raffle_id,
     });
     if (winErr) {
-      await supabase.from("raffles").update({ status: "active" }).eq("id", raffle_id).eq("status", "completed");
-      throw winErr;
+      // An error response does not prove nothing was saved: reopen only when no winner row exists.
+      const { count: saved, error: checkErr } = await supabase
+        .from("luck_points")
+        .select("id", { count: "exact", head: true })
+        .eq("raffle_id", raffle_id)
+        .eq("action", "social_raffle_win");
+      if (checkErr) throw new Error(`Winner state unknown, contact support: ${winErr.message}`);
+      if ((saved ?? 0) === 0) {
+        await supabase.from("raffles").update({ status: "active" }).eq("id", raffle_id).eq("status", "completed");
+        throw winErr;
+      }
     }
 
     // Notify winner

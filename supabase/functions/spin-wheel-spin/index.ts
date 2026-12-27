@@ -168,9 +168,11 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { data: session, error: sessionError } = await supabase
+    const sessionId = crypto.randomUUID();
+    const { error: sessionError } = await supabase
       .from("spin_wheel_sessions")
       .insert({
+        id: sessionId,
         wheel_id,
         user_id: userId,
         region_id,
@@ -178,18 +180,27 @@ Deno.serve(async (req) => {
         reward_type: winningSegment.reward_type,
         reward_value: winningSegment.reward_value,
         status: "completed",
-      })
-      .select("id")
-      .single();
-    if (sessionError || !session) {
-      await releaseUnit(supabase, winningSegment.id);
-      throw new Error("Error saving spin session: " + sessionError?.message);
+      });
+    if (sessionError) {
+      // The insert may have committed even though an error came back: only give the prize
+      // unit back once the session is confirmed absent.
+      const { data: saved, error: checkError } = await supabase
+        .from("spin_wheel_sessions")
+        .select("id")
+        .eq("id", sessionId)
+        .maybeSingle();
+      if (!checkError && !saved) await releaseUnit(supabase, winningSegment.id);
+      throw new Error("Error saving spin session: " + sessionError.message);
     }
 
     // Count again after saving: of several simultaneous spins, any that land above the limit are undone.
     if ((await countSpinsToday()) > DAILY_SPIN_LIMIT) {
-      await supabase.from("spin_wheel_sessions").delete().eq("id", session.id);
-      await releaseUnit(supabase, winningSegment.id);
+      const { data: removed, error: removeError } = await supabase
+        .from("spin_wheel_sessions")
+        .delete()
+        .eq("id", sessionId)
+        .select("id");
+      if (!removeError && removed && removed.length > 0) await releaseUnit(supabase, winningSegment.id);
       return limitReached();
     }
 

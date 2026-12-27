@@ -38,24 +38,41 @@ async function isStaff(supabaseAdmin: any, userId: string): Promise<boolean> {
   return Boolean(ad);
 }
 
-// Idempotente: pode ser repetida depois de uma falha a meio sem dar pontos duas vezes.
-async function crownWinner(supabaseAdmin: any, raffleId: string, title: string, participantId: string, userId: string) {
-  const { data: crowned, error: crownErr } = await supabaseAdmin
-    .from("participants")
-    .update({ status: "winner" })
-    .eq("id", participantId)
-    .neq("status", "winner")
-    .select("id");
-  if (crownErr) throw crownErr;
-  if (crowned && crowned.length > 0) {
-    const { error: pointsErr } = await supabaseAdmin.from("luck_points").insert({
-      user_id: userId,
-      points: 500,
-      action: "bonus",
-      description: `Vencedor do sorteio (provably fair): ${title}`,
-      raffle_id: raffleId,
-    });
-    if (pointsErr) console.error("raffle-draw: pontos do vencedor não gravados", pointsErr);
+type SavedResult = { commit_id: string; winner_participant_id: string; winner_user_id: string; winner_ticket: number };
+
+// Coroa os vencedores de resultados já gravados e conclui o sorteio. Idempotente:
+// repetida depois de uma falha a meio, só grava o que ainda faltar.
+async function finishFromResults(supabaseAdmin: any, raffleId: string, title: string, results: SavedResult[]) {
+  for (const r of results) {
+    const { error } = await supabaseAdmin
+      .from("participants")
+      .update({ status: "winner" })
+      .eq("id", r.winner_participant_id)
+      .neq("status", "winner");
+    if (error) throw error;
+  }
+  const winsPerUser = new Map<string, number>();
+  for (const r of results) winsPerUser.set(r.winner_user_id, (winsPerUser.get(r.winner_user_id) ?? 0) + 1);
+  for (const [userId, wins] of winsPerUser) {
+    const { count, error: countErr } = await supabaseAdmin
+      .from("luck_points")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("raffle_id", raffleId)
+      .eq("action", "bonus");
+    if (countErr) throw countErr;
+    const missing = wins - (count ?? 0);
+    if (missing > 0) {
+      const rows = Array.from({ length: missing }, () => ({
+        user_id: userId,
+        points: 500,
+        action: "bonus",
+        description: `Vencedor do sorteio (provably fair): ${title}`,
+        raffle_id: raffleId,
+      }));
+      const { error: pointsErr } = await supabaseAdmin.from("luck_points").insert(rows);
+      if (pointsErr) throw pointsErr;
+    }
   }
   const { error: completeErr } = await supabaseAdmin.from("raffles").update({ status: "completed" }).eq("id", raffleId);
   if (completeErr) throw completeErr;
@@ -105,19 +122,36 @@ Deno.serve(async (req) => {
     if (raffle.status !== "active") {
       return new Response(JSON.stringify({ error: `Sorteio não está activo (estado: ${raffle.status})` }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
-    // Resultado já gravado mas a coroação falhou a meio: termina a partir do resultado, sem novo sorteio.
-    const { data: savedResult } = await supabaseAdmin
+    // Resultados já gravados mas a coroação falhou a meio: termina a partir deles, sem novo sorteio.
+    // Um compromisso só fica "revealed" com o conjunto de resultados completo (raffle-draw fecha-o
+    // antes de gravar o único resultado; auto-draw só no fim); resultados de um compromisso ainda
+    // aberto são de um sorteio automático interrompido.
+    const { data: savedResults, error: savedErr } = await supabaseAdmin
       .from("raffle_draw_results")
-      .select("winner_participant_id, winner_user_id, winner_ticket")
-      .eq("raffle_id", raffleId)
-      .limit(1)
-      .maybeSingle();
-    if (savedResult) {
-      await crownWinner(supabaseAdmin, raffleId, raffle.title, savedResult.winner_participant_id, savedResult.winner_user_id);
+      .select("commit_id, winner_participant_id, winner_user_id, winner_ticket")
+      .eq("raffle_id", raffleId);
+    if (savedErr) throw savedErr;
+    if (savedResults && savedResults.length > 0) {
+      const commitIds = [...new Set((savedResults as SavedResult[]).map((r) => r.commit_id))];
+      const { data: savedCommits, error: commitsErr } = await supabaseAdmin
+        .from("raffle_draw_commits")
+        .select("id, server_seed_hash, client_seed, nonce, status, committed_at")
+        .in("id", commitIds);
+      if (commitsErr) throw commitsErr;
+      const revealedCommit = (savedCommits ?? []).find((c: { status: string }) => c.status === "revealed");
+      if (!revealedCommit) {
+        return new Response(JSON.stringify({ error: "Sorteio automático interrompido — contacta o suporte" }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      if (phase === "commit") {
+        return new Response(JSON.stringify({ ok: true, commit: revealedCommit, reused: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const results = (savedResults as SavedResult[]).filter((r) => r.commit_id === revealedCommit.id);
+      await finishFromResults(supabaseAdmin, raffleId, raffle.title, results);
       return new Response(JSON.stringify({
         ok: true,
         resumed: true,
-        winner: { id: savedResult.winner_participant_id, ticket_number: savedResult.winner_ticket, user_id: savedResult.winner_user_id },
+        winners: results.map((r) => ({ id: r.winner_participant_id, ticket_number: r.winner_ticket, user_id: r.winner_user_id })),
+        winner: { id: results[0].winner_participant_id, ticket_number: results[0].winner_ticket, user_id: results[0].winner_user_id },
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
     const [{ count: winnersSoFar }, { count: revealedSoFar }] = await Promise.all([
@@ -241,7 +275,12 @@ Deno.serve(async (req) => {
       throw resErr;
     }
 
-    await crownWinner(supabaseAdmin, raffleId, raffle.title, winner.id, winner.user_id);
+    await finishFromResults(supabaseAdmin, raffleId, raffle.title, [{
+      commit_id: commit.id,
+      winner_participant_id: winner.id,
+      winner_user_id: winner.user_id,
+      winner_ticket: winner.ticket_number,
+    }]);
 
     return new Response(JSON.stringify({
       ok: true,

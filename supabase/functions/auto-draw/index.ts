@@ -5,6 +5,9 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Uma corrida do auto-draw demora segundos; uma concessão mais antiga é de uma corrida interrompida.
+const CLAIM_LEASE_MS = 10 * 60 * 1000;
+
 function randomSeedHex(): string {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
@@ -96,21 +99,6 @@ Deno.serve(async (req) => {
 
     const results = [];
     for (const raffle of raffles) {
-      // Bilhetes já vencedores entram no conjunto para que retomar um sorteio interrompido depois da
-      // coroa reproduza exatamente o mesmo apuramento.
-      const { data: participants } = await supabase
-        .from("participants")
-        .select("id, ticket_number, user_id, status")
-        .eq("raffle_id", raffle.id)
-        .in("status", ["active", "winner"])
-        .in("payment_status", ["paid", "completed", "approved"])
-        .order("ticket_number", { ascending: true });
-
-      if (!participants || participants.length === 0) {
-        results.push({ raffle_id: raffle.id, status: "no_participants" });
-        continue;
-      }
-
       // REA provably-fair: commit do seed → apuramento HMAC-SHA256 server-side.
       // O sufixo ":auto" marca o compromisso como automático: só o auto-draw o termina (o sorteio ao
       // vivo apura um único vencedor com outra fórmula e recusa revelá-lo). Um compromisso de outro
@@ -118,7 +106,7 @@ Deno.serve(async (req) => {
       const clientSeed = `bateu:${raffle.id}:auto`;
       const { data: existingCommit, error: existingErr } = await supabase
         .from("raffle_draw_commits")
-        .select("id, server_seed_hash, client_seed, nonce, status")
+        .select("id, server_seed_hash, client_seed, nonce, status, revealed_at")
         .eq("raffle_id", raffle.id)
         .order("nonce", { ascending: false })
         .limit(1)
@@ -128,9 +116,26 @@ Deno.serve(async (req) => {
         continue;
       }
 
+      // Cada corrida reclama o compromisso (revealed_at serve de concessão enquanto está "committed")
+      // para que duas corridas sobrepostas nunca o terminem ao mesmo tempo.
       let commit = existingCommit;
       let serverSeed: string;
       if (commit) {
+        if (commit.revealed_at && Date.now() - new Date(commit.revealed_at).getTime() < CLAIM_LEASE_MS) {
+          results.push({ raffle_id: raffle.id, status: "draw_in_progress" });
+          continue;
+        }
+        let claim = supabase
+          .from("raffle_draw_commits")
+          .update({ revealed_at: new Date().toISOString() })
+          .eq("id", commit.id)
+          .eq("status", "committed");
+        claim = commit.revealed_at ? claim.eq("revealed_at", commit.revealed_at) : claim.is("revealed_at", null);
+        const { data: claimed, error: claimErr } = await claim.select("id");
+        if (claimErr || !claimed || claimed.length === 0) {
+          results.push({ raffle_id: raffle.id, status: "draw_in_progress", error: claimErr?.message });
+          continue;
+        }
         const { data: seedRow } = await supabase
           .from("raffle_draw_seeds")
           .select("server_seed")
@@ -148,88 +153,111 @@ Deno.serve(async (req) => {
         if (seedErr) { results.push({ raffle_id: raffle.id, status: "commit_failed", error: seedErr.message }); continue; }
         const { data: inserted, error: commitErr } = await supabase
           .from("raffle_draw_commits")
-          .insert({ raffle_id: raffle.id, server_seed_hash: serverSeedHash, client_seed: clientSeed, nonce: 0, status: "committed" })
-          .select("id, server_seed_hash, client_seed, nonce, status")
+          .insert({ raffle_id: raffle.id, server_seed_hash: serverSeedHash, client_seed: clientSeed, nonce: 0, status: "committed", revealed_at: new Date().toISOString() })
+          .select("id, server_seed_hash, client_seed, nonce, status, revealed_at")
           .single();
         if (commitErr) { results.push({ raffle_id: raffle.id, status: "commit_failed", error: commitErr.message }); continue; }
         commit = inserted;
       }
       const nonce = commit.nonce;
 
-      const numWinners = Math.min(raffle.max_winners || 1, participants.length);
-      const pool = [...participants];
-      const winners = [];
+      // Os resultados gravam-se todos numa só instrução ANTES da coroa e passam a ser o apuramento
+      // definitivo: uma corrida retomada termina a partir deles, sem voltar a sortear.
+      const { data: savedResults, error: savedErr } = await supabase
+        .from("raffle_draw_results")
+        .select("winner_participant_id, winner_user_id, winner_ticket")
+        .eq("commit_id", commit.id);
+      if (savedErr) { results.push({ raffle_id: raffle.id, status: "results_failed", error: savedErr.message }); continue; }
+      let drawn: { winner_participant_id: string; winner_user_id: string; winner_ticket: number }[] = savedResults ?? [];
 
-      for (let i = 0; i < numWinners; i++) {
-        const hmac = await hmacSha256Hex(serverSeed, `${clientSeed}:${nonce}:${i}`);
-        const value = BigInt("0x" + hmac.slice(0, 13));
-        const idx = Number(value % BigInt(pool.length));
-        winners.push({ participant: pool.splice(idx, 1)[0], draw_index: idx, nonce: i });
-      }
-
-      const crowned = participants.filter((p) => p.status === "winner").map((p) => p.id).sort();
-      const drawn = winners.map((w) => w.participant.id).sort();
-      if (crowned.length === 0) {
-        // Coroa todos numa só instrução: ou ficam todos vencedores ou nenhum. A base de dados recusa
-        // vencedores acima de max_winners e bilhetes já vencedores (por exemplo, uma corrida
-        // concorrente que coroou primeiro), e sem coroa não há resultado nem pontos.
-        const { error: crownErr } = await supabase
+      if (drawn.length === 0) {
+        const { count: alreadyCrowned } = await supabase
           .from("participants")
-          .update({ status: "winner" })
-          .in("id", drawn);
-        if (crownErr) {
-          results.push({ raffle_id: raffle.id, status: "crown_failed", error: crownErr.message });
+          .select("id", { count: "exact", head: true })
+          .eq("raffle_id", raffle.id)
+          .eq("status", "winner");
+        if ((alreadyCrowned ?? 0) > 0) {
+          results.push({ raffle_id: raffle.id, status: "already_drawn" });
           continue;
         }
-      } else if (crowned.join(",") !== drawn.join(",")) {
-        results.push({ raffle_id: raffle.id, status: "winners_mismatch" });
+        const { data: participants } = await supabase
+          .from("participants")
+          .select("id, ticket_number, user_id")
+          .eq("raffle_id", raffle.id)
+          .eq("status", "active")
+          .in("payment_status", ["paid", "completed", "approved"])
+          .order("ticket_number", { ascending: true });
+        if (!participants || participants.length === 0) {
+          results.push({ raffle_id: raffle.id, status: "no_participants" });
+          continue;
+        }
+
+        const numWinners = Math.min(raffle.max_winners || 1, participants.length);
+        const pool = [...participants];
+        const rows = [];
+        for (let i = 0; i < numWinners; i++) {
+          const hmac = await hmacSha256Hex(serverSeed, `${clientSeed}:${nonce}:${i}`);
+          const value = BigInt("0x" + hmac.slice(0, 13));
+          const idx = Number(value % BigInt(pool.length));
+          const p = pool.splice(idx, 1)[0];
+          rows.push({
+            commit_id: commit.id,
+            raffle_id: raffle.id,
+            server_seed: serverSeed,
+            winner_participant_id: p.id,
+            winner_ticket: p.ticket_number,
+            winner_user_id: p.user_id,
+            participants_count: participants.length,
+            draw_index: idx,
+            formula: `index = BigInt("0x" + HMAC-SHA256(server_seed, "${clientSeed}:${nonce}:${i}").slice(0, 13)) mod ${participants.length}`,
+          });
+        }
+        const { error: resultsErr } = await supabase.from("raffle_draw_results").insert(rows);
+        if (resultsErr) { results.push({ raffle_id: raffle.id, status: "results_failed", error: resultsErr.message }); continue; }
+        drawn = rows;
+      }
+
+      // Coroa numa só instrução os apurados ainda por coroar; a base de dados recusa vencedores acima
+      // de max_winners, e sem coroa não há pontos.
+      const { error: crownErr } = await supabase
+        .from("participants")
+        .update({ status: "winner" })
+        .in("id", drawn.map((r) => r.winner_participant_id))
+        .neq("status", "winner");
+      if (crownErr) {
+        results.push({ raffle_id: raffle.id, status: "crown_failed", error: crownErr.message });
         continue;
       }
 
-      const { data: savedResults } = await supabase
-        .from("raffle_draw_results")
-        .select("winner_participant_id")
-        .eq("commit_id", commit.id);
-      const saved = new Set((savedResults ?? []).map((r: { winner_participant_id: string }) => r.winner_participant_id));
-      const { data: paidPoints } = await supabase
+      // Um bónus por bilhete vencedor; os já pagos numa corrida interrompida não se repetem.
+      const winsPerUser = new Map<string, number>();
+      for (const r of drawn) winsPerUser.set(r.winner_user_id, (winsPerUser.get(r.winner_user_id) ?? 0) + 1);
+      const { data: paidPoints, error: paidErr } = await supabase
         .from("luck_points")
         .select("user_id")
         .eq("raffle_id", raffle.id)
         .eq("action", "bonus");
-      // Um bónus por bilhete vencedor; os já pagos numa corrida interrompida não se repetem.
-      const paid = new Map<string, number>();
-      for (const p of (paidPoints ?? []) as { user_id: string }[]) paid.set(p.user_id, (paid.get(p.user_id) ?? 0) + 1);
-      for (const w of winners) {
-        if (!saved.has(w.participant.id)) {
-          await supabase.from("raffle_draw_results").insert({
-            commit_id: commit.id,
-            raffle_id: raffle.id,
-            server_seed: serverSeed,
-            winner_participant_id: w.participant.id,
-            winner_ticket: w.participant.ticket_number,
-            winner_user_id: w.participant.user_id,
-            participants_count: participants.length,
-            draw_index: w.draw_index,
-            formula: `index = BigInt("0x" + HMAC-SHA256(server_seed, "${clientSeed}:${nonce}:${w.nonce}").slice(0, 13)) mod ${participants.length}`,
-          });
-        }
-        const alreadyPaid = paid.get(w.participant.user_id) ?? 0;
-        if (alreadyPaid > 0) {
-          paid.set(w.participant.user_id, alreadyPaid - 1);
-        } else {
-          await supabase.from("luck_points").insert({
-            user_id: w.participant.user_id,
-            points: 500,
-            action: "bonus",
-            description: `Vencedor do sorteio automático (provably fair): ${raffle.title}`,
-            raffle_id: raffle.id,
-          });
-        }
+      if (paidErr) { results.push({ raffle_id: raffle.id, status: "points_failed", error: paidErr.message }); continue; }
+      for (const p of (paidPoints ?? []) as { user_id: string }[]) {
+        winsPerUser.set(p.user_id, (winsPerUser.get(p.user_id) ?? 0) - 1);
       }
-      await supabase.from("raffle_draw_commits").update({ status: "revealed", revealed_at: new Date().toISOString() }).eq("id", commit.id);
+      const pointRows = [...winsPerUser].flatMap(([userId, missing]) =>
+        Array.from({ length: Math.max(missing, 0) }, () => ({
+          user_id: userId,
+          points: 500,
+          action: "bonus",
+          description: `Vencedor do sorteio automático (provably fair): ${raffle.title}`,
+          raffle_id: raffle.id,
+        })),
+      );
+      if (pointRows.length > 0) {
+        const { error: pointsErr } = await supabase.from("luck_points").insert(pointRows);
+        if (pointsErr) { results.push({ raffle_id: raffle.id, status: "points_failed", error: pointsErr.message }); continue; }
+      }
 
+      await supabase.from("raffle_draw_commits").update({ status: "revealed", revealed_at: new Date().toISOString() }).eq("id", commit.id);
       await supabase.from("raffles").update({ status: "completed" }).eq("id", raffle.id);
-      results.push({ raffle_id: raffle.id, winners: winners.map(w => w.participant.ticket_number), status: existingCommit ? "resumed" : "drawn", method: "hmac_sha256_commit_reveal" });
+      results.push({ raffle_id: raffle.id, winners: drawn.map((r) => r.winner_ticket), status: existingCommit ? "resumed" : "drawn", method: "hmac_sha256_commit_reveal" });
     }
 
     return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });

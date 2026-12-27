@@ -253,6 +253,38 @@ CREATE TRIGGER enforce_ticket_cap
   BEFORE INSERT ON public.participants
   FOR EACH ROW EXECUTE FUNCTION public.enforce_ticket_cap();
 
+-- Há vários caminhos que coroam vencedores (RPC do painel, raffle-draw, auto-draw). Em vez de
+-- confiar que todos se coordenam, a base de dados nunca deixa um sorteio ter mais vencedores do
+-- que max_winners: o lock por sorteio serializa as coroações até ao fim de cada transação.
+CREATE OR REPLACE FUNCTION public.enforce_winner_cap()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_max integer;
+  v_winners integer;
+BEGIN
+  IF NEW.status IS DISTINCT FROM 'winner' OR OLD.status IS NOT DISTINCT FROM 'winner' THEN
+    RETURN NEW;
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('winners:' || NEW.raffle_id::text, 0));
+  SELECT GREATEST(COALESCE(r.max_winners, 1), 1) INTO v_max FROM public.raffles r WHERE r.id = NEW.raffle_id;
+  SELECT count(*) INTO v_winners FROM public.participants p
+   WHERE p.raffle_id = NEW.raffle_id AND p.status = 'winner';
+  IF v_winners >= COALESCE(v_max, 1) THEN
+    RAISE EXCEPTION 'Este sorteio já tem os % vencedores previstos', COALESCE(v_max, 1) USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.enforce_winner_cap() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS enforce_winner_cap ON public.participants;
+CREATE TRIGGER enforce_winner_cap
+  BEFORE UPDATE OF status ON public.participants
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_winner_cap();
+
 -- ─── 4. Sorteios (raffles) ───────────────────────────────────────────────
 -- O dono activava o próprio sorteio sem aprovação nem taxa, mexia em
 -- sold_tickets e mudava preço/total depois de vender bilhetes.
@@ -633,14 +665,24 @@ CREATE POLICY "Users can upload own contest media" ON storage.objects
 
 -- O painel do CEO regional grava logótipos em <region_id>/…
 DROP POLICY IF EXISTS "Staff manage white-label logos" ON storage.objects;
+-- Admins em todo o bucket; um gestor regional só nas pastas das suas regiões ({region_id}/…)
+-- ou na própria ({user_id}/…).
 CREATE POLICY "Staff manage white-label logos" ON storage.objects
   FOR ALL TO authenticated
-  USING (bucket_id = 'white-label-logos' AND EXISTS (
-    SELECT 1 FROM public.user_roles ur
-    WHERE ur.user_id = auth.uid() AND ur.role IN ('admin', 'superadmin', 'regional_manager')))
-  WITH CHECK (bucket_id = 'white-label-logos' AND EXISTS (
-    SELECT 1 FROM public.user_roles ur
-    WHERE ur.user_id = auth.uid() AND ur.role IN ('admin', 'superadmin', 'regional_manager')));
+  USING (bucket_id = 'white-label-logos' AND (
+    EXISTS (SELECT 1 FROM public.user_roles ur
+            WHERE ur.user_id = auth.uid() AND ur.role IN ('admin', 'superadmin'))
+    OR EXISTS (SELECT 1 FROM public.user_roles ur JOIN public.regional_managers rm ON rm.user_id = ur.user_id
+               WHERE ur.user_id = auth.uid() AND ur.role = 'regional_manager' AND rm.is_active
+                 AND ((storage.foldername(name))[1] = ANY (rm.region_ids::text[])
+                      OR (storage.foldername(name))[1] = auth.uid()::text))))
+  WITH CHECK (bucket_id = 'white-label-logos' AND (
+    EXISTS (SELECT 1 FROM public.user_roles ur
+            WHERE ur.user_id = auth.uid() AND ur.role IN ('admin', 'superadmin'))
+    OR EXISTS (SELECT 1 FROM public.user_roles ur JOIN public.regional_managers rm ON rm.user_id = ur.user_id
+               WHERE ur.user_id = auth.uid() AND ur.role = 'regional_manager' AND rm.is_active
+                 AND ((storage.foldername(name))[1] = ANY (rm.region_ids::text[])
+                      OR (storage.foldername(name))[1] = auth.uid()::text))));
 
 DROP POLICY IF EXISTS "alienacao_delete_storage" ON storage.objects;
 CREATE POLICY "alienacao_delete_storage" ON storage.objects

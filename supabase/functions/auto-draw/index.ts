@@ -133,8 +133,12 @@ Deno.serve(async (req) => {
         winners.push({ participant: pool.splice(idx, 1)[0], draw_index: idx, nonce: i });
       }
 
+      let crownFailed: string | null = null;
       for (const w of winners) {
-        await supabase.from("participants").update({ status: "winner" }).eq("id", w.participant.id);
+        // A base de dados recusa vencedores acima de max_winners (por exemplo, se outro sorteio
+        // deste raffle já correu): sem coroa, não há resultado nem pontos.
+        const { error: crownErr } = await supabase.from("participants").update({ status: "winner" }).eq("id", w.participant.id);
+        if (crownErr) { crownFailed = crownErr.message; break; }
         await supabase.from("raffle_draw_results").insert({
           commit_id: commit.id,
           raffle_id: raffle.id,
@@ -154,6 +158,10 @@ Deno.serve(async (req) => {
           raffle_id: raffle.id,
         });
       }
+      if (crownFailed) {
+        results.push({ raffle_id: raffle.id, status: "crown_failed", error: crownFailed });
+        continue;
+      }
       await supabase.from("raffle_draw_commits").update({ status: "revealed", revealed_at: new Date().toISOString() }).eq("id", commit.id);
 
       await supabase.from("raffles").update({ status: "completed" }).eq("id", raffle.id);
@@ -162,6 +170,6 @@ Deno.serve(async (req) => {
 
     return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 });

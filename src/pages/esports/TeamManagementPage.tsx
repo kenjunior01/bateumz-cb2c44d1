@@ -1,5 +1,6 @@
 
 import { useState, useEffect, useCallback } from "react";
+import { urlExternaSegura } from "@/lib/urlSegura";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -783,7 +784,7 @@ export default function TeamManagementPage() {
                     </CardHeader>
                     <CardContent className="space-y-2">
                       <a
-                        href={selectedTeam.discord_url}
+                        href={urlExternaSegura(selectedTeam.discord_url) ?? undefined}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-sm text-primary hover:underline block"

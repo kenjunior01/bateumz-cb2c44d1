@@ -64,16 +64,26 @@ npx capacitor-assets generate --android   # gera todos os densities de ícone + 
 
 ## 🔐 Assinatura do APK (release)
 
-O APK release é assinado automaticamente com o keystore:
+O APK release é assinado com o keystore quando as variáveis de ambiente estão definidas
+(sem elas o Gradle gera um APK release não assinado):
 
 - **Keystore**: `android/keystore/bateu-release.keystore`
 - **Alias**: `bateu`
-- **Passwords**: definidas em `android/app/build.gradle` (signingConfigs)
+- **Passwords**: `BATEU_KEYSTORE_PASS` e `BATEU_KEY_PASS` (variáveis de ambiente; nunca no repositório)
+- **Opcional**: `BATEU_KEYSTORE` (caminho de outro keystore) e `BATEU_KEY_ALIAS`
 - **versionCode**: 2 — **versionName**: "2.0"
+
+```bash
+export BATEU_KEYSTORE=/caminho/seguro/bateu-release.keystore
+export BATEU_KEYSTORE_PASS='...'
+export BATEU_KEY_PASS='...'
+```
 
 > ⚠️ **NUNCA percas o ficheiro `bateu-release.keystore`** — sem ele não consegues
 > publicar atualizações do app. Faz backup num local seguro.
-> Para trocar as passwords, edita `signingConfigs` em `android/app/build.gradle`.
+> O repositório é público: o keystore antigo e a password que estavam no código devem ser
+> considerados comprometidos. Gera um keystore novo fora do repositório (ou pede o
+> "upload key reset" na Play Console, se usas Play App Signing).
 
 ---
 

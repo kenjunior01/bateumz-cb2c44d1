@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { urlExternaSegura } from "@/lib/urlSegura";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Settings, Palette, Gamepad2, Users, Globe, Save, RefreshCw,
@@ -534,7 +535,7 @@ export default function RegionalManagerPanel() {
                                 <div><p className="text-[10px] text-muted-foreground mb-0.5">Data</p><p className="font-medium">{new Date(r.created_at).toLocaleString("pt-BR")}</p></div>
                               </div>
                               {r.receipt_url && (
-                                <div><p className="text-[10px] text-muted-foreground mb-1">Comprovativo</p><a href={r.receipt_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition-colors"><Image className="w-3.5 h-3.5" /> Ver Comprovativo</a></div>
+                                <div><p className="text-[10px] text-muted-foreground mb-1">Comprovativo</p><a href={urlExternaSegura(r.receipt_url) ?? undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition-colors"><Image className="w-3.5 h-3.5" /> Ver Comprovativo</a></div>
                               )}
                               {r.notes && <div><p className="text-[10px] text-muted-foreground mb-0.5">Notas do Utilizador</p><p className="text-xs bg-card p-2 rounded-lg">{r.notes}</p></div>}
                               {r.admin_notes && <div><p className="text-[10px] text-muted-foreground mb-0.5">Notas do Gestor</p><p className="text-xs bg-card p-2 rounded-lg">{r.admin_notes}</p></div>}

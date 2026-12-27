@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { urlExternaSegura } from "@/lib/urlSegura";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -309,8 +310,8 @@ export default function AdminContests() {
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-2">
-                          {s.photo_url && <a href={s.photo_url} target="_blank" rel="noopener noreferrer"><Badge variant="outline"><Eye className="h-3 w-3 mr-1" />Foto</Badge></a>}
-                          {s.video_url && <a href={s.video_url} target="_blank" rel="noopener noreferrer"><Badge variant="outline"><Video className="h-3 w-3 mr-1" />Vídeo</Badge></a>}
+                          {s.photo_url && <a href={urlExternaSegura(s.photo_url) ?? undefined} target="_blank" rel="noopener noreferrer"><Badge variant="outline"><Eye className="h-3 w-3 mr-1" />Foto</Badge></a>}
+                          {s.video_url && <a href={urlExternaSegura(s.video_url) ?? undefined} target="_blank" rel="noopener noreferrer"><Badge variant="outline"><Video className="h-3 w-3 mr-1" />Vídeo</Badge></a>}
                         </div>
                       </TableCell>
                       <TableCell><ThumbsUp className="h-3 w-3 inline mr-1" />{s.votes_count}</TableCell>

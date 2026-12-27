@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { urlExternaSegura } from "@/lib/urlSegura";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence, useScroll, useTransform, useMotionValue, useSpring, useInView } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
@@ -720,7 +721,7 @@ const CompanyPublicProfile = () => {
                 {Object.entries(socialLinks).map(([platform, url]) => {
                   const SocIcon = SOCIAL_ICONS[platform.toLowerCase()];
                   return (
-                    <motion.a key={platform} href={url as string} target="_blank" rel="noreferrer" className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white/70 hover:text-white hover:bg-white/25 transition-all" title={platform} whileHover={{ scale: 1.15, y: -3 }} whileTap={{ scale: 0.95 }}>
+                    <motion.a key={platform} href={urlExternaSegura(url) ?? undefined} target="_blank" rel="noreferrer" className="h-11 w-11 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white/70 hover:text-white hover:bg-white/25 transition-all" title={platform} whileHover={{ scale: 1.15, y: -3 }} whileTap={{ scale: 0.95 }}>
                       {SocIcon ? <SocIcon className="h-4 w-4" /> : <span className="text-xs font-bold uppercase">{platform.slice(0, 2)}</span>}
                     </motion.a>
                   );

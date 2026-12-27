@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { urlExternaSegura } from "@/lib/urlSegura";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
@@ -179,7 +180,7 @@ export default function BusinessLivesTab({ businessUserId }: Props) {
             {replays.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {replays.map((r) => (
-                  <a key={r.id} href={r.url} target="_blank" rel="noopener noreferrer">
+                  <a key={r.id} href={urlExternaSegura(r.url) ?? undefined} target="_blank" rel="noopener noreferrer">
                     <Badge className="biz-live-replay-badge">
                       <Video className="h-3 w-3" />
                       {r.label || r.platform}

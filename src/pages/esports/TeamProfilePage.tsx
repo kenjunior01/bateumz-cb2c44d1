@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { urlExternaSegura } from "@/lib/urlSegura";
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -622,7 +623,7 @@ function OverviewTab({ team, members }: { team: EsportTeam; members: MemberProfi
                   label="Discord"
                   value={(
                     <a
-                      href={team.discord_url}
+                      href={urlExternaSegura(team.discord_url) ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors"
@@ -641,7 +642,7 @@ function OverviewTab({ team, members }: { team: EsportTeam; members: MemberProfi
                     label={platform.charAt(0).toUpperCase() + platform.slice(1)}
                     value={(
                       <a
-                        href={url as string}
+                        href={urlExternaSegura(url) ?? undefined}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-cyan-400 hover:text-cyan-300 flex items-center gap-1 transition-colors"

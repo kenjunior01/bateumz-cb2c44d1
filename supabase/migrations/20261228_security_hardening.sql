@@ -221,6 +221,38 @@ CREATE TRIGGER guard_participant_delete
   BEFORE DELETE ON public.participants
   FOR EACH ROW EXECUTE FUNCTION public.guard_participant_delete();
 
+-- O limite de bilhetes por pessoa era só verificado na edge function (ler e depois inserir),
+-- e duas capturas em simultâneo passavam ambas. O lock por sorteio+utilizador serializa-as
+-- até ao fim da transação; uma inserção acima do limite falha inteira (e a captura é reembolsada).
+CREATE OR REPLACE FUNCTION public.enforce_ticket_cap()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_cap integer;
+  v_owned integer;
+BEGIN
+  SELECT r.max_tickets_per_user INTO v_cap FROM public.raffles r WHERE r.id = NEW.raffle_id;
+  IF v_cap IS NULL OR v_cap <= 0 OR NEW.user_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(NEW.raffle_id::text || ':' || NEW.user_id::text, 0));
+  SELECT count(*) INTO v_owned FROM public.participants p
+   WHERE p.raffle_id = NEW.raffle_id AND p.user_id = NEW.user_id;
+  IF v_owned >= v_cap THEN
+    RAISE EXCEPTION 'Limite de % bilhetes por pessoa neste sorteio', v_cap USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.enforce_ticket_cap() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS enforce_ticket_cap ON public.participants;
+CREATE TRIGGER enforce_ticket_cap
+  BEFORE INSERT ON public.participants
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_ticket_cap();
+
 -- ─── 4. Sorteios (raffles) ───────────────────────────────────────────────
 -- O dono activava o próprio sorteio sem aprovação nem taxa, mexia em
 -- sold_tickets e mudava preço/total depois de vender bilhetes.
@@ -283,8 +315,9 @@ BEGIN
        OR NEW.points_cost IS DISTINCT FROM OLD.points_cost
        OR NEW.raffle_type IS DISTINCT FROM OLD.raffle_type
        OR NEW.currency IS DISTINCT FROM OLD.currency
-       OR NEW.draw_mode IS DISTINCT FROM OLD.draw_mode THEN
-      RAISE EXCEPTION 'Preço e tipo do sorteio ficam fixos depois do primeiro bilhete' USING ERRCODE = '42501';
+       OR NEW.draw_mode IS DISTINCT FROM OLD.draw_mode
+       OR NEW.max_winners IS DISTINCT FROM OLD.max_winners THEN
+      RAISE EXCEPTION 'Preço, tipo e número de vencedores ficam fixos depois do primeiro bilhete' USING ERRCODE = '42501';
     END IF;
     IF NEW.total_tickets < COALESCE(v_max_ticket, 0) THEN
       RAISE EXCEPTION 'O total de bilhetes não pode ficar abaixo de um bilhete já vendido' USING ERRCODE = '42501';

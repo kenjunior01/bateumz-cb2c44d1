@@ -352,7 +352,7 @@ export class MotorKart {
   private somFase: FaseCorrida | null = null; // fase anterior (transição contagem→corrida = «JÁ»)
   private somTerminei = false;       // fanfarra de chegada 1×
   private disposaveis: { dispose(): void }[] = [];
-  private meshesKart = new Map<number, { grupo: THREE.Group; chama: THREE.Mesh; faiscas: THREE.Mesh; escudo: THREE.Mesh; baloes: THREE.Group; corpoMat: THREE.MeshLambertMaterial | THREE.MeshPhongMaterial; rodas: THREE.Mesh[]; volante: THREE.Object3D[] }>();
+  private meshesKart = new Map<number, { grupo: THREE.Group; chama: THREE.Mesh; faiscas: THREE.Mesh; escudo: THREE.Mesh; baloes: THREE.Group; corpoMat: THREE.MeshLambertMaterial | THREE.MeshPhongMaterial; rodas: THREE.Mesh[]; volante: THREE.Object3D[]; giroRoda: number }>();
   private meshesProjetil = new Map<number, THREE.Mesh>();
   private meshesOleo = new Map<number, THREE.Mesh>();
   private meshesCaixa: THREE.Mesh[] = [];
@@ -1141,7 +1141,7 @@ export class MotorKart {
       baloes.visible = !!this.batalha;
       grupo.add(baloes);
       this.cena.add(grupo);
-      this.meshesKart.set(c.id, { grupo, chama, faiscas, escudo, baloes, corpoMat: matCorpo, rodas, volante });
+      this.meshesKart.set(c.id, { grupo, chama, faiscas, escudo, baloes, corpoMat: matCorpo, rodas, volante, giroRoda: 0 });
     }
   }
 
@@ -1291,7 +1291,7 @@ export class MotorKart {
       }
     }
     this.atualizarSom();
-    this.sincronizarVisual(agora);
+    this.sincronizarVisual(agora, dt);
     this.atualizarAmbiente(agora, dt); // v69: céu/nuvens/água/lava/brasas/sombra seguem o mundo
     this.seguirCamara(dt);
     if (this.composer) this.composer.render();
@@ -1517,7 +1517,7 @@ export class MotorKart {
   }
 
   // ── sincronização visual ───────────────────────────────────────
-  private sincronizarVisual(agoraMs: number): void {
+  private sincronizarVisual(agoraMs: number, dt: number): void {
     const t = agoraMs / 1000;
     for (const c of this.corrida.corredores) {
       const mk = this.meshesKart.get(c.id);
@@ -1525,9 +1525,11 @@ export class MotorKart {
       mk.grupo.position.set(c.x, 0, c.z);
       mk.grupo.rotation.z = c.derrapando ? -c.derivaDir * 0.11 : 0;
       mk.grupo.rotation.y = c.ang + (c.stun > 0 ? agoraMs * 0.014 : 0); // giro do stun (visual)
-      const giro = (c.vel * agoraMs) / 220;
-      for (const roda of mk.rodas) roda.rotation.x = giro;
-      const esterco = Math.max(-0.42, Math.min(0.42, Math.atan2(Math.sin(c.dirAng - c.ang), Math.cos(c.dirAng - c.ang))));
+      // o ângulo acumula com a velocidade do frame; em pausa as rodas ficam quietas
+      if (!this.pausadoRef) mk.giroRoda += c.vel * dt * 2.4;
+      for (const roda of mk.rodas) roda.rotation.x = mk.giroRoda;
+      // o chassis (ang) adianta-se ao movimento (dirAng): as rodas viram PARA a curva
+      const esterco = Math.max(-0.42, Math.min(0.42, Math.atan2(Math.sin(c.ang - c.dirAng), Math.cos(c.ang - c.dirAng))));
       for (const eixo of mk.volante) eixo.rotation.y = esterco;
       mk.chama.visible = c.boost > 0;
       if (c.boost > 0) mk.chama.scale.setScalar(0.9 + Math.sin(t * 30) * 0.25);

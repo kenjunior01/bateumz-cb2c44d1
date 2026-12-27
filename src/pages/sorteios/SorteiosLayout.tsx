@@ -53,7 +53,7 @@ export default function SorteiosLayout() {
       </div>
 
       <nav
-        className="fixed top-0 left-0 right-0 h-14 z-50"
+        className="fixed top-0 left-[var(--nav-lateral,0px)] right-0 h-14 z-50"
         style={{
           background: isMercado
             ? 'linear-gradient(180deg, rgba(7,11,18,0.98) 0%, rgba(7,11,18,0.92) 100%)'
@@ -244,7 +244,7 @@ export default function SorteiosLayout() {
         </AnimatePresence>
       </nav>
 
-      <div className="fixed top-14 left-0 right-0 h-px z-50"
+      <div className="fixed top-14 left-[var(--nav-lateral,0px)] right-0 h-px z-50"
         style={{
           background: 'linear-gradient(90deg, transparent 0%, rgba(168, 85, 247, 0.4) 25%, rgba(251, 191, 36, 0.3) 50%, rgba(236, 72, 153, 0.2) 75%, transparent 100%)',
         }}

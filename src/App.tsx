@@ -38,6 +38,7 @@ import MascotBuddy from "./components/MascotBuddy.tsx";
 import MobileTopBar from "./components/MobileTopBar.tsx";
 import { useIsMobile } from "@/hooks/use-mobile";
 import BottomTabBar from "./components/BottomTabBar.tsx";
+import NavLateral from "./components/NavLateral.tsx";
 import MobileMenuDrawer from "./components/mobile/MobileMenuDrawer.tsx";
 import { MobileNavProvider } from "./contexts/MobileNavigationContext.tsx";
 import RecentPagesTracker from "./components/mobile/RecentPagesTracker.tsx";
@@ -510,7 +511,7 @@ function AppShell() {
   const isMobileHome = isMobile && location.pathname === "/";
   /* Áreas com barra própria (jogos, mercado, esports): a topbar global
      ficava POR BAIXO da nav da área e deixava um vão. A área assume o topo. */
-  const areaComNavPropria = /^\/(jogos|jogo\/|premios|lives|marketplace|concursos|instant-win|esports|leiloes)(\/|$)/.test(location.pathname);
+  const areaComNavPropria = /^\/(jogos|premios|lives|marketplace|concursos|instant-win|leiloes)\/?$|^\/(jogo|esports)(\/|$)/.test(location.pathname);
   /* v26 Web Excellence: prefetch de chunks de rota no hover/focus — navegação
      instantânea na web (o chunk descarrega ANTES do clique) */
   useEffect(() => { initRoutePrefetch(); }, []);
@@ -556,6 +557,7 @@ function AppShell() {
         {!areaComNavPropria && <MobileTopBar />}
         <MobileMenuDrawer />
         <BottomTabBar />
+        <NavLateral />
         <RecentPagesTracker />
       </>}
       </div>

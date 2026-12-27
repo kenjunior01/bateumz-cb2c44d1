@@ -116,7 +116,7 @@ export default function WorldSwitcher() {
             whileHover={{ scale: 1.08 }}
             whileTap={{ scale: 0.92 }}
             onClick={() => setOpen(true)}
-            className="fixed bottom-24 left-5 z-[60] w-14 h-14 rounded-2xl flex items-center justify-center shadow-2xl backdrop-blur-xl"
+            className="fixed bottom-24 left-[calc(var(--nav-lateral,0px)+1.25rem)] z-[60] w-14 h-14 rounded-2xl flex items-center justify-center shadow-2xl backdrop-blur-xl"
             style={{
               background: activeWorld
                 ? `linear-gradient(135deg, ${activeWorld.color}25, ${activeWorld.colorSecondary}15)`
@@ -173,7 +173,7 @@ export default function WorldSwitcher() {
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -320, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              className="fixed left-4 bottom-24 z-[70] w-[300px] rounded-3xl overflow-hidden"
+              className="fixed left-[calc(var(--nav-lateral,0px)+1rem)] bottom-24 z-[70] w-[300px] rounded-3xl overflow-hidden"
               style={{
                 background: 'rgba(10, 10, 18, 0.97)',
                 border: '1px solid rgba(255,255,255,0.06)',
@@ -342,7 +342,7 @@ export default function WorldSwitcher() {
               exit={{ scale: 0 }}
               whileTap={{ scale: 0.9 }}
               onClick={() => setOpen(false)}
-              className="fixed bottom-24 left-5 z-[71] w-14 h-14 rounded-2xl flex items-center justify-center"
+              className="fixed bottom-24 left-[calc(var(--nav-lateral,0px)+1.25rem)] z-[71] w-14 h-14 rounded-2xl flex items-center justify-center"
               style={{
                 background: 'rgba(10,10,18,0.95)',
                 border: '1px solid rgba(255,255,255,0.08)',

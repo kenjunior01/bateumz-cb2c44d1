@@ -87,7 +87,7 @@ export default function EsportsLayout() {
 
       {/* Top Navigation Bar */}
       <nav
-        className="fixed top-0 left-0 right-0 h-14 z-50"
+        className="fixed top-0 left-[var(--nav-lateral,0px)] right-0 h-14 z-50"
         style={{
           background: 'linear-gradient(180deg, rgba(10,10,15,0.98) 0%, rgba(10,10,15,0.95) 100%)',
           borderBottom: '1px solid rgba(0, 212, 255, 0.08)',
@@ -285,7 +285,7 @@ export default function EsportsLayout() {
       </nav>
 
       {/* Animated gradient line under nav */}
-      <div className="fixed top-14 left-0 right-0 h-px z-50">
+      <div className="fixed top-14 left-[var(--nav-lateral,0px)] right-0 h-px z-50">
         <div
           className="h-full"
           style={{

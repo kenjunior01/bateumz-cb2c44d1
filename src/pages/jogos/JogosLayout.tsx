@@ -75,7 +75,7 @@ export default function JogosLayout() {
       />
 
       <nav
-        className="fixed top-0 left-0 right-0 h-14 z-50"
+        className="fixed top-0 left-[var(--nav-lateral,0px)] right-0 h-14 z-50"
         style={{
           background: 'linear-gradient(180deg, rgba(13,17,23,0.98) 0%, rgba(13,17,23,0.92) 100%)',
           borderBottom: '1px solid rgba(46, 160, 67, 0.1)',
@@ -248,7 +248,7 @@ export default function JogosLayout() {
         </AnimatePresence>
       </nav>
 
-      <div className="fixed top-14 left-0 right-0 h-px z-50"
+      <div className="fixed top-14 left-[var(--nav-lateral,0px)] right-0 h-px z-50"
         style={{
           background: 'linear-gradient(90deg, transparent 0%, rgba(46, 160, 67, 0.3) 30%, rgba(88, 166, 255, 0.2) 60%, transparent 100%)',
         }}

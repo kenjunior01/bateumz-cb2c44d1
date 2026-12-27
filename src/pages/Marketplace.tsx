@@ -214,7 +214,7 @@ export default function Marketplace() {
     if (tab === "raffles") setCat("sorteio");
     else if (tab === "contests") setCat("concurso");
     else if (tab === "games") setCat("jogo");
-    else if (tab === "all") setCat("all");
+    else setCat("all");
     const filter = searchParams.get("filter");
     switch (filter) {
       case "trending": setSort("popular"); break;

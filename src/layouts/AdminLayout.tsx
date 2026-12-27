@@ -6,7 +6,7 @@ import { DashboardBottomNav } from "@/components/dashboard/DashboardBottomNav";
 import { DashboardMoreDrawer } from "@/components/dashboard/DashboardMoreDrawer";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  LayoutDashboard, Users, Ticket, DollarSign, Settings, Shield, LogOut, Bell, ArrowLeft, CreditCard, ScrollText, Clock, Trophy, Crown, Globe, Palette, Zap, UserCog, MapPin, Tag, ShieldAlert
+  LayoutDashboard, Users, Ticket, DollarSign, Settings, Shield, LogOut, Bell, CreditCard, ScrollText, Clock, Trophy, Crown, Globe, Palette, Zap, UserCog, MapPin, Tag, ShieldAlert, Megaphone, CircleDot, Home
 } from "lucide-react";
 import bateuLogo from "@/assets/bateu-logo.png";
 import {
@@ -31,6 +31,9 @@ const items = [
   { title: "Regional Branding", url: "/admin/regional-branding", icon: Palette },
   { title: "Vouchers", url: "/admin/vouchers", icon: Tag },
   { title: "Regional Dashboard", url: "/admin/regional-dashboard", icon: Globe },
+  { title: "Anúncios", url: "/admin/ads", icon: Megaphone },
+  { title: "Milionário", url: "/admin/millionaire-manager", icon: Crown },
+  { title: "Roleta de Prémios", url: "/admin/spin-wheel-manager", icon: CircleDot },
 ];
 
 const regionalItems = [
@@ -130,9 +133,9 @@ function AdminSidebar() {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
-                  <NavLink to="/dashboard" className="hover:bg-muted/50" activeClassName="">
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    {!collapsed && <span>Voltar ao Dashboard</span>}
+                  <NavLink to="/" className="hover:bg-muted/50" activeClassName="">
+                    <Home className="mr-2 h-4 w-4" />
+                    {!collapsed && <span>Ver site público</span>}
                   </NavLink>
                 </SidebarMenuButton>
               </SidebarMenuItem>

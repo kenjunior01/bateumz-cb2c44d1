@@ -2,7 +2,7 @@ import {
   Home, Store, Gavel, CreditCard, KeyRound, Building2, Trophy, Sparkles, Gift, History,
   Gamepad2, Radio, Target, Swords, Shield, Medal, Flame, Crosshair, Wallet, Ticket, Star,
   BarChart3, Users, MessageCircle, BrainCircuit, Newspaper, LifeBuoy, HelpCircle, BookOpen,
-  ShieldCheck, HeartHandshake, LayoutDashboard, Crown, MapPin, PlusCircle, User,
+  ShieldCheck, HeartHandshake, LayoutDashboard, Crown, MapPin, PlusCircle, User, HandCoins,
 } from "lucide-react";
 
 export type ItemNav = {
@@ -41,6 +41,7 @@ export const GRUPOS_NAV: GrupoNav[] = [
       { href: "/instant-win", labelKey: "menu.instantWin", icon: Sparkles },
       { href: "/premios", labelKey: "nav.quick.premios", icon: Gift },
       { href: "/historico", labelKey: "menu.winners", icon: History },
+      { href: "/negocios", labelKey: "navx.negocios", icon: HandCoins },
     ],
   },
   {

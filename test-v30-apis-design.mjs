@@ -214,7 +214,7 @@ async function main() {
   console.log("— Conversor de Moedas (taxas reais mockadas) —");
   // /wallet é rota protegida — semeamos uma sessão supabase fake no localStorage
   // (a plataforma aceita-a sem rede porque expires_at está no futuro)
-  const SB = "sb-ngxrdpplyghlugoowjqj-auth-token";
+  const SB = "sb-xbxbywrlsylwrzsydnzl-auth-token";
   await page.addInitScript(([key]) => {
     const session = {
       access_token: "fake-access-v30", refresh_token: "fake-refresh-v30",

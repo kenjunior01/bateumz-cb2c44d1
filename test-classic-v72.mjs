@@ -330,7 +330,7 @@ async function main() {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(TOKEN) });
     });
     await pg.addInitScript(([t]) => {
-      localStorage.setItem("sb-ngxrdpplyghlugoowjqj-auth-token", JSON.stringify(t));
+      localStorage.setItem("sb-xbxbywrlsylwrzsydnzl-auth-token", JSON.stringify(t));
       localStorage.setItem("bateu_country", "MZ");
       // semente regional SÓ se não existir (navegação do co-fundador preserva)
       if (!localStorage.getItem("bateu_regional_v72")) {

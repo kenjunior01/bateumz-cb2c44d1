@@ -72,7 +72,7 @@ const ESTADO = MEMORIA.get("bateu_esport_v1");
 const ids = { campeonato: tA.t.id, ativo: eA.t.id, eliminado: eE.t.id, campeao: eC.t.id };
 
 // ── browser: capturas (desktop + mobile) ──
-const SB = "https://ngxrdpplyghlugoowjqj.supabase.co";
+const SB = "https://xbxbywrlsylwrzsydnzl.supabase.co";
 const REF = new URL(SB).hostname.split(".")[0];
 const UID = "87e2e000-0000-4000-8000-00000000e287";
 const sessao = () => ({

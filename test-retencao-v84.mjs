@@ -46,7 +46,7 @@ function lerEnv(chave) {
     return linha.slice(chave.length + 1).trim().replace(/^["']|["']$/g, "");
   } catch { return ""; }
 }
-const SB_URL = lerEnv("VITE_SUPABASE_URL") || "https://ngxrdpplyghlugoowjqj.supabase.co";
+const SB_URL = lerEnv("VITE_SUPABASE_URL") || "https://xbxbywrlsylwrzsydnzl.supabase.co";
 const SB_REF = new URL(SB_URL).hostname.split(".")[0];
 const UID = "84e2e000-0000-4000-8000-00000000e284";
 const CHAVE_CONVIDADO = "bateu_progressao_v78";

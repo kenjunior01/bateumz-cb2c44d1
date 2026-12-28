@@ -24,7 +24,7 @@ const RAIZ = process.cwd();
 const OUT = "shots-v85";
 fs.mkdirSync(OUT, { recursive: true });
 
-const SB_URL = process.env.VITE_SUPABASE_URL || "https://ngxrdpplyghlugoowjqj.supabase.co";
+const SB_URL = process.env.VITE_SUPABASE_URL || "https://xbxbywrlsylwrzsydnzl.supabase.co";
 const SB_REF = new URL(SB_URL).hostname.split(".")[0];
 const UID = "85e5e000-0000-4000-8000-00000000e285";
 

@@ -3,7 +3,7 @@ import { chromium } from "playwright";
 const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const tok = { access_token: "x." + Date.now(), token_type: "bearer", expires_in: 315360000, expires_at: Math.floor(Date.now() / 1000) + 315360000, refresh_token: "r-" + Date.now(), user: { id: "e2e00000-1111-4222-8333-444455556666", aud: "authenticated", role: "authenticated", email: "shot@bateu.mz", app_metadata: { provider: "email", providers: ["email"] }, user_metadata: { display_name: "ShotHero" }, created_at: new Date().toISOString(), updated_at: new Date().toISOString() } };
-await page.addInitScript((t) => { try { localStorage.setItem("sb-ngxrdpplyghlugoowjqj-auth-token", JSON.stringify(t)); } catch {} }, tok);
+await page.addInitScript((t) => { try { localStorage.setItem("sb-xbxbywrlsylwrzsydnzl-auth-token", JSON.stringify(t)); } catch {} }, tok);
 await page.goto("http://localhost:8099/lives?game=mmorpg", { waitUntil: "domcontentloaded", timeout: 60000 });
 await page.waitForTimeout(3000);
 // criação (espelha o E2E)

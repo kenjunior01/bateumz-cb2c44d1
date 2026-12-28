@@ -222,7 +222,7 @@ async function main() {
   // sessão fake (padrão v84) — /profile é rota protegida
   const SB = (() => {
     const l = readFileSync(`${RAIZ}/.env`, "utf-8").split("\n").find((x) => x.startsWith("VITE_SUPABASE_URL=")) || "";
-    return (l.split("=")[1] || "https://ngxrdpplyghlugoowjqj.supabase.co").replace(/["']/g, "").trim();
+    return (l.split("=")[1] || "https://xbxbywrlsylwrzsydnzl.supabase.co").replace(/["']/g, "").trim();
   })();
   const REF = new URL(SB).hostname.split(".")[0];
   const UID = "87e2e000-0000-4000-8000-00000000e287";

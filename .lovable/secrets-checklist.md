@@ -5,9 +5,9 @@ Use this when syncing from Git. All code is in the repo; only secrets need one-t
 ## Lovable Environment Variables
 
 ```
-VITE_SUPABASE_URL=https://ngxrdpplyghlugoowjqj.supabase.co
+VITE_SUPABASE_URL=https://xbxbywrlsylwrzsydnzl.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=<anon key>
-VITE_SUPABASE_PROJECT_ID=ngxrdpplyghlugoowjqj
+VITE_SUPABASE_PROJECT_ID=xbxbywrlsylwrzsydnzl
 VITE_RAPIDAPI_KEY=<rapidapi key>
 VITE_RAPIDAPI_FOOTBALL_HOST=free-api-live-football-data.p.rapidapi.com
 VITE_WORLD_CUP_LEAGUE_ID=16

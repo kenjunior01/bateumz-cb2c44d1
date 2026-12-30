@@ -1,4 +1,4 @@
-project_id = "ngxrdpplyghlugoowjqj"
+project_id = "xbxbywrlsylwrzsydnzl"
 
 [functions]
   [functions.admin-cron-jobs]
@@ -37,3 +37,21 @@ project_id = "ngxrdpplyghlugoowjqj"
     verify_jwt = true
   [functions.track-ambassador-visit]
     verify_jwt = false
+  [functions.admin-debit-test]
+    verify_jwt = true
+  [functions.log-password-reset]
+    verify_jwt = true
+  [functions.mcp]
+    verify_jwt = false
+  [functions.mobile-debit]
+    verify_jwt = true
+  [functions.nemotron-chat]
+    verify_jwt = true
+  [functions.nemotron-embed]
+    verify_jwt = true
+  [functions.nemotron-visao]
+    verify_jwt = true
+  [functions.raffle-draw]
+    verify_jwt = true
+  [functions.settle-sport-predictions]
+    verify_jwt = true

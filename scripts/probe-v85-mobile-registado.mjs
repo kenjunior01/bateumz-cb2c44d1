@@ -5,7 +5,7 @@ import fs from "node:fs";
 
 const EXE = process.env.PW_CHROME;
 const BASE = "http://localhost:8099";
-const SB_URL = process.env.VITE_SUPABASE_URL || "https://ngxrdpplyghlugoowjqj.supabase.co";
+const SB_URL = process.env.VITE_SUPABASE_URL || "https://xbxbywrlsylwrzsydnzl.supabase.co";
 const SB_REF = new URL(SB_URL).hostname.split(".")[0];
 const UID = "85e5e000-0000-4000-8000-00000000e285";
 fs.mkdirSync("shots-v85", { recursive: true });

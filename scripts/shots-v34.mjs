@@ -51,7 +51,7 @@ async function main() {
   console.log("02-community-sabias ✓");
 
   // 3. /wallet com trend — sessão fake
-  const SB = "sb-ngxrdpplyghlugoowjqj-auth-token";
+  const SB = "sb-xbxbywrlsylwrzsydnzl-auth-token";
   await page.addInitScript(([key]) => {
     try {
       localStorage.setItem(key, JSON.stringify({

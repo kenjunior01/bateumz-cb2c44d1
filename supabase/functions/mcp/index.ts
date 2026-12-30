@@ -262,7 +262,7 @@ var list_businesses_default = defineTool7({
 });
 
 // src/lib/mcp/index.ts
-var projectRef = "ngxrdpplyghlugoowjqj";
+var projectRef = "xbxbywrlsylwrzsydnzl";
 var mcp_default = defineMcp({
   name: "bateu",
   title: "Bateu",

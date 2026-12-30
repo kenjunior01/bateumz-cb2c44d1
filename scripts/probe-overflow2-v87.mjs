@@ -1,7 +1,7 @@
 // probe 2: identificar os elementos exatos que transbordam (com caminho de ancestrais)
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
-const SB = (readFileSync("/home/z/my-project/bateumz-cb2c44d1/.env", "utf-8").split("\n").find((x) => x.startsWith("VITE_SUPABASE_URL=")) || "").split("=")[1]?.replace(/["']/g, "").trim() || "https://ngxrdpplyghlugoowjqj.supabase.co";
+const SB = (readFileSync("/home/z/my-project/bateumz-cb2c44d1/.env", "utf-8").split("\n").find((x) => x.startsWith("VITE_SUPABASE_URL=")) || "").split("=")[1]?.replace(/["']/g, "").trim() || "https://xbxbywrlsylwrzsydnzl.supabase.co";
 const REF = new URL(SB).hostname.split(".")[0];
 const UID = "87e2e000-0000-4000-8000-00000000e287";
 const sessao = { access_token: "x", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "r", user: { id: UID, aud: "authenticated", role: "authenticated", email: "ester87@bateu.test", app_metadata: { provider: "email" }, user_metadata: { display_name: "Ester" }, created_at: new Date().toISOString(), updated_at: new Date().toISOString() } };

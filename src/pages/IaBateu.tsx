@@ -159,7 +159,7 @@ function resolverEndpointVisao(): EndpointIa {
   if (import.meta.env.VITE_NEMOTRON_DIRECTO === "1" && chaveDirecta) {
     return { url: "https://integrate.api.nvidia.com/v1/chat/completions", modo: "directo", chaveDirecta };
   }
-  const base = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || "https://ngxrdpplyghlugoowjqj.supabase.co";
+  const base = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || "https://xbxbywrlsylwrzsydnzl.supabase.co";
   return { url: `${base}/functions/v1/nemotron-visao`, modo: "edge" };
 }
 
@@ -171,7 +171,7 @@ function resolverEndpointVetores(): EndpointIa {
   if (import.meta.env.VITE_NEMOTRON_DIRECTO === "1" && chaveDirecta) {
     return { url: "https://integrate.api.nvidia.com/v1/embeddings", modo: "directo", chaveDirecta };
   }
-  const base = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || "https://ngxrdpplyghlugoowjqj.supabase.co";
+  const base = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || "https://xbxbywrlsylwrzsydnzl.supabase.co";
   return { url: `${base}/functions/v1/nemotron-embed`, modo: "edge" };
 }
 

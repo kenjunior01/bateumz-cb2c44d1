@@ -1,7 +1,7 @@
 // probe: que elemento transborda em 390px no /profile?
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
-const SB = (readFileSync("/home/z/my-project/bateumz-cb2c44d1/.env", "utf-8").split("\n").find((x) => x.startsWith("VITE_SUPABASE_URL=")) || "").split("=")[1]?.replace(/["']/g, "").trim() || "https://ngxrdpplyghlugoowjqj.supabase.co";
+const SB = (readFileSync("/home/z/my-project/bateumz-cb2c44d1/.env", "utf-8").split("\n").find((x) => x.startsWith("VITE_SUPABASE_URL=")) || "").split("=")[1]?.replace(/["']/g, "").trim() || "https://xbxbywrlsylwrzsydnzl.supabase.co";
 const REF = new URL(SB).hostname.split(".")[0];
 const UID = "87e2e000-0000-4000-8000-00000000e287";
 const browser = await chromium.launch({ args: ["--no-sandbox"], executablePath: process.env.PW_CHROME || undefined });

@@ -28,6 +28,8 @@ export default function LeiloesRollUp() {
 
   const aoVivo = leiloes.filter((l) => l.status !== "agendado").length;
 
+  if (leiloes.length === 0) return null;
+
   return (
     <RollUp
       kicker="Leilões ao Vivo"

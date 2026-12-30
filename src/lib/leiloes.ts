@@ -101,8 +101,8 @@ export const ANTI_SNIPE_EXTENSAO_MS = 15_000; // estende 15s
 export const ANTI_SNIPE_MAX = 10; // no máximo 10 extensões
 export const COMISSAO_VENDEDOR = 0.05; // 5% para a plataforma
 
-const STORAGE_KEY = "bateu_leiloes_v2";
-const BALANCE_KEY = "bateu_leiloes_saldo_v2";
+const STORAGE_KEY = "bateu_leiloes_v3";
+const BALANCE_KEY = "bateu_leiloes_saldo_v3";
 const MEU_NOME_KEY = "bateu_leiloes_nome_v2";
 
 // ------------------------------------------------------------
@@ -126,219 +126,9 @@ interface DemoSeed {
   tags: string[];
 }
 
-const DEMO_SEEDS: DemoSeed[] = [
-  {
-    id: "leilao-manto-ki",
-    slug: "manto-do-guerreiro-ki",
-    titulo: "Manto do Guerreiro KI — Skin Lendária (Edição Limitada)",
-    descricao:
-      "Skin lendária do Bateu World com aura dourada permanente, +15% de KI regenerado por minuto e efeito de voo exclusivo. Apenas 50 unidades existem no servidor. Transferência instantânea para a tua conta após pagamento.",
-    categoria: "itens_raros",
-    emoji: "🎽",
-    estado: "digital",
-    vendedor: "Bateu Store Oficial",
-    localizacao: "Digital — todo o país",
-    lanceInicial: 450,
-    comprarAgora: 4200,
-    fimEmMs: 4.5 * 60_000,
-    destaque: true,
-    tags: ["lendário", "ki", "open world", "edição limitada"],
-  },
-  {
-    id: "leilao-dados-5gb",
-    slug: "5gb-qualquer-operadora",
-    titulo: "5GB de Dados — Qualquer Operadora (Vodacom, TMcel, Movitel)",
-    descricao:
-      "Pacote de 5GB carregado diretamente no teu número em menos de 10 minutos após o leilão. Escolhe a operadora na entrega: Vodacom, TMcel ou Movitel. Válido por 30 dias. Sem taxas escondidas.",
-    categoria: "dados",
-    emoji: "📶",
-    estado: "digital",
-    vendedor: "Bateu Prémios",
-    localizacao: "Digital — recarga nacional",
-    lanceInicial: 120,
-    comprarAgora: 690,
-    fimEmMs: 2.2 * 60_000,
-    destaque: true,
-    tags: ["1GB+", "vodacom", "tmcel", "movitel", "recarga rápida"],
-  },
-  {
-    id: "leilao-lamina-dragao",
-    slug: "lamina-do-dragao",
-    titulo: "Lâmina do Dragão — Arma Mítica do Open World",
-    descricao:
-      "Arma corpo-a-corpo mais rara do Bateu World: dano de fogo em área, causa +40% contra monstros dos Territórios Vulcânicos e brilha quando Power Level sobe. Drop único do Boss Dragão Ancião.",
-    categoria: "itens_raros",
-    emoji: "🗡️",
-    estado: "digital",
-    vendedor: "CaçadorZambeze",
-    localizacao: "Digital — servidor MZ-1",
-    lanceInicial: 800,
-    comprarAgora: null,
-    fimEmMs: 38 * 60_000,
-    tags: ["mítico", "arma", "boss", "fogo"],
-  },
-  {
-    id: "leilao-creditos-2500",
-    slug: "2500-creditos-bateu",
-    titulo: "2.500 Créditos da Plataforma — Pacote Mega",
-    descricao:
-      "Créditos para usar em sorteios, desafios 1v1, campeonatos e na loja. Creditação imediata na carteira após fecho do leilão. Sem prazo de validade.",
-    categoria: "creditos",
-    emoji: "💰",
-    estado: "digital",
-    vendedor: "Bateu Store Oficial",
-    localizacao: "Digital — carteira",
-    lanceInicial: 200,
-    comprarAgora: 1650,
-    fimEmMs: 11 * 60_000,
-    tags: ["créditos", "carteira", "sorteios"],
-  },
-  {
-    id: "leilao-hilux",
-    slug: "toyota-hilux-2019",
-    titulo: "Toyota Hilux 2.4 GD6 2019 — 98.000 km, Livro de Bordos Completo",
-    descricao:
-      "Viatura de empresa em excelente estado, revisões na marca, pneus novos, interior impecável. Documentação pronta para transferência. Inspecção feita. Levantamento em Maputo ou entrega negociada.",
-    categoria: "bens",
-    emoji: "🚙",
-    estado: "usado",
-    vendedor: "TransLog Sul, Lda",
-    localizacao: "Maputo",
-    lanceInicial: 850_000,
-    comprarAgora: null,
-    fimEmMs: 2 * 3_600_000,
-    destaque: true,
-    tags: ["viatura", "4x4", "empresa", "documentos prontos"],
-  },
-  {
-    id: "leilao-smart-tv",
-    slug: "smart-tv-43-polegadas",
-    titulo: 'Smart TV 43" Full HD — Nova na Caixa',
-    descricao:
-      "Televisor 43 polegadas Full HD com Android TV, Wi-Fi e 2 anos de garantia da loja. Produto novo, na caixa, com nota fiscal. Levantamento na loja ou entrega em Maputo e Matola.",
-    categoria: "bens",
-    emoji: "📺",
-    estado: "novo",
-    vendedor: "Casa dos Electrónicos",
-    localizacao: "Matola",
-    lanceInicial: 3_200,
-    comprarAgora: 12_500,
-    fimEmMs: 55 * 60_000,
-    tags: ["tv", "novo", "garantia"],
-  },
-  {
-    id: "leilao-booster-ki",
-    slug: "booster-pack-ki-x50",
-    titulo: "Booster Pack KI x50 — Multiplicador de Power Level",
-    descricao:
-      "Pacote com 50 boosts de treino: cada boost adiciona treino KI instantâneo à tua personagem no Open World. Sobe de classificação mais rápido — mas a subida de nível continua rara e merecida, sem atalhos para ranks máximos.",
-    categoria: "itens_raros",
-    emoji: "⚡",
-    estado: "digital",
-    vendedor: "MestreKI_Oficial",
-    localizacao: "Digital — servidor MZ-1",
-    lanceInicial: 300,
-    comprarAgora: 2_400,
-    fimEmMs: 26 * 60_000,
-    tags: ["ki", "power level", "treino"],
-  },
-  {
-    id: "leilao-vip-sorteio",
-    slug: "passaporte-vip-sorteio-ao-vivo",
-    titulo: "Passaporte VIP — Frente de Fila nos Sorteios ao Vivo (30 dias)",
-    descricao:
-      "Acesso VIP durante 30 dias: entrada prioritária em todos os sorteios ao vivo, distintivo dourado no perfil, 2x créditos de bónus semanais e sala exclusiva com os apresentadores.",
-    categoria: "exclusivos",
-    emoji: "👑",
-    estado: "digital",
-    vendedor: "Bateu Oficial",
-    localizacao: "Digital — conta",
-    lanceInicial: 500,
-    comprarAgora: 3_800,
-    fimEmMs: 1.6 * 3_600_000,
-    tags: ["vip", "sorteios", "distintivo"],
-  },
-  {
-    id: "leilao-generador",
-    slug: "gerador-solar-3kva",
-    titulo: "Kit Solar 3kVA com Bateria — Novo, Instalação Incluída",
-    descricao:
-      "Kit solar completo: 6 painéis de 550W, inversor 3kVA, bateria de lítio 100Ah e instalação incluída em Maputo e Matola. Ideal para evitar cortes de energia. Garantia de 5 anos nos painéis.",
-    categoria: "bens",
-    emoji: "🔆",
-    estado: "novo",
-    vendedor: "SolarMoz Energia",
-    localizacao: "Maputo",
-    lanceInicial: 22_000,
-    comprarAgora: null,
-    fimEmMs: 4 * 3_600_000,
-    tags: ["energia", "solar", "instalação"],
-  },
-  {
-    id: "leilao-jantar-chef",
-    slug: "jantar-de-chef-para-2",
-    titulo: "Jantar de Chef 5 Pratos para 2 Pessoas — Restaurante Premium",
-    descricao:
-      "Experiência gastronómica completa: menu de 5 pratos preparado pelo chef, com vista para a baía. Marcações de terça a sábado. Válido por 90 dias. Bebidas não incluídas.",
-    categoria: "experiencias",
-    emoji: "🍽️",
-    estado: "novo",
-    vendedor: "Sabores da Baía",
-    localizacao: "Maputo",
-    lanceInicial: 900,
-    comprarAgora: 4_500,
-    fimEmMs: 3.2 * 3_600_000,
-    tags: ["experiência", "restaurante", "casal"],
-  },
-  {
-    id: "leilao-bicicleta-eletrica",
-    slug: "bicicleta-eletrica-xrider",
-    titulo: "Bicicleta Elétrica X-Rider 500W — Seminova, 300 km",
-    descricao:
-      "Bicicleta elétrica com autonomia de 60 km, velocidade máxima 32 km/h, travões de disco e farol LED. Seminova com apenas 300 km. Carregador original incluído.",
-    categoria: "bens",
-    emoji: "🚲",
-    estado: "seminovo",
-    vendedor: "MobilidadeMaputo",
-    localizacao: "Maputo",
-    lanceInicial: 8_000,
-    comprarAgora: 26_000,
-    fimEmMs: 88 * 60_000,
-    tags: ["elétrica", "mobilidade"],
-  },
-  {
-    id: "leilao-terminado-auriculares",
-    slug: "auriculares-gamer-rgb",
-    titulo: "Auriculares Gamer RGB 7.1 — Vencido",
-    descricao:
-      "Leilão terminado. Auriculares com surround 7.1, microfone com redução de ruído e iluminação RGB. Fica aqui para consulta do histórico de lances.",
-    categoria: "bens",
-    emoji: "🎧",
-    estado: "novo",
-    vendedor: "Casa dos Electrónicos",
-    localizacao: "Matola",
-    lanceInicial: 850,
-    comprarAgora: null,
-    fimEmMs: -45 * 60_000,
-    tags: ["áudio", "gamer"],
-  },
-  {
-    id: "leilao-agendado-ps5",
-    slug: "consola-next-gen",
-    titulo: "Consola Next-Gen 1TB + 2 Comandos — Leilão Especial de Sexta",
-    descricao:
-      "Leilão especial de sexta-feira às 19h. Consola nova com 1TB, dois comandos e o jogo de lançamento incluído. Prepara os teus créditos — a batalha vai ser dura!",
-    categoria: "bens",
-    emoji: "🎮",
-    estado: "novo",
-    vendedor: "Bateu Store Oficial",
-    localizacao: "Maputo",
-    lanceInicial: 18_000,
-    comprarAgora: 48_000,
-    fimEmMs: 26 * 3_600_000,
-    tags: ["consola", "especial", "sexta"],
-  },
-];
+// Sem catálogo de demonstração: só aparecem leilões reais.
+const DEMO_SEEDS: DemoSeed[] = [];
+const BOTS_ATIVOS: boolean = false;
 
 const BOTS = [
   "TofoMaster", "Guerreiro_MZN", "KIDaBora", "ZambezeKing", "MapitoPro",
@@ -505,7 +295,7 @@ function estadoInicial(): MotorEstado {
     seedsAt: agoraMs,
     leiloes,
     meuNome: lsGet<string>(MEU_NOME_KEY, ""),
-    saldoDemo: lsGet<number>(BALANCE_KEY, 12_500),
+    saldoDemo: lsGet<number>(BALANCE_KEY, 0),
     meusLances: {},
     autobid: {},
     vitorias: [],
@@ -555,7 +345,8 @@ function tick() {
     if (restante < 60_000) chance = 0.16;
     else if (restante < 3 * 60_000) chance = 0.07;
 
-    if (Math.random() < chance) {
+    // Sem licitações automáticas fictícias.
+    if (BOTS_ATIVOS && Math.random() < chance) {
       const bot = criarLanceBot(l);
       // não deixar bots ultrapassar o comprar_agora
       if (l.comprar_agora == null || bot.valor < l.comprar_agora) {

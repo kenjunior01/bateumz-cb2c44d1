@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 import { motion, AnimatePresence, type Variants } from 'framer-motion';
 import {
   Trophy,
@@ -44,311 +45,10 @@ import {
 } from '@/lib/esports-advanced';
 
 // =============================================================
-// Mock data
+// Dados reais
 // =============================================================
 
-const MOCK_ACHIEVEMENTS: Achievement[] = [
-  {
-    id: 'mock-1',
-    name: 'Primeira Vitoria',
-    slug: 'primeira-vitoria',
-    description: 'Ganha o teu primeiro jogo numa temporada',
-    icon_emoji: '\u{1F3C6}',
-    category: 'seasonal',
-    requirement: { type: 'wins', count: 1 },
-    reward_coins: 100,
-    reward_xp: 50,
-    rarity: 'common',
-    is_hidden: false,
-    is_active: true,
-    sort_order: 1,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: 'mock-2',
-    name: 'Matador de Elite',
-    slug: 'matador-de-elite',
-    description: 'Alcancar 100 eliminacoes no total',
-    icon_emoji: '\u{1F5E1}\u{FE0F}',
-    category: 'lifetime',
-    requirement: { type: 'kills', count: 100 },
-    reward_coins: 500,
-    reward_xp: 200,
-    rarity: 'uncommon',
-    is_hidden: false,
-    is_active: true,
-    sort_order: 2,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: 'mock-3',
-    name: 'Campeao de Torneio',
-    slug: 'campeao-de-torneio',
-    description: 'Vence um torneio oficial',
-    icon_emoji: '\u{1F451}',
-    category: 'tournament',
-    requirement: { type: 'tournament_wins', count: 1 },
-    reward_coins: 2000,
-    reward_xp: 1000,
-    rarity: 'legendary',
-    is_hidden: false,
-    is_active: true,
-    sort_order: 3,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: 'mock-4',
-    name: 'Sequencia Impecavel',
-    slug: 'sequencia-impecavel',
-    description: 'Obtem 5 vitorias consecutivas',
-    icon_emoji: '\u{1F525}',
-    category: 'streak',
-    requirement: { type: 'win_streak', count: 5 },
-    reward_coins: 750,
-    reward_xp: 350,
-    rarity: 'rare',
-    is_hidden: false,
-    is_active: true,
-    sort_order: 4,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: 'mock-5',
-    name: 'Social Butterfly',
-    slug: 'social-butterfly',
-    description: 'Convida 10 amigos para a plataforma',
-    icon_emoji: '\u{1F91D}',
-    category: 'social',
-    requirement: { type: 'invites', count: 10 },
-    reward_coins: 300,
-    reward_xp: 150,
-    rarity: 'uncommon',
-    is_hidden: false,
-    is_active: true,
-    sort_order: 5,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: 'mock-6',
-    name: 'Misterio Desvendado',
-    slug: 'misterio-desvendado',
-    description: 'Uma conquista secreta especial',
-    icon_emoji: '\u{1F916}',
-    category: 'special',
-    requirement: { type: 'secret', count: 1 },
-    reward_coins: 5000,
-    reward_xp: 2500,
-    rarity: 'mythic',
-    is_hidden: true,
-    is_active: true,
-    sort_order: 6,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: 'mock-7',
-    name: 'Veterano de Temporada',
-    slug: 'veterano-de-temporada',
-    description: 'Completa 3 temporadas inteiras',
-    icon_emoji: '\u{1F3AF}',
-    category: 'seasonal',
-    requirement: { type: 'seasons_completed', count: 3 },
-    reward_coins: 1200,
-    reward_xp: 600,
-    rarity: 'epic',
-    is_hidden: false,
-    is_active: true,
-    sort_order: 7,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: 'mock-8',
-    name: 'Destruidor de Torneios',
-    slug: 'destruidor-de-torneios',
-    description: 'Participa em 20 torneios',
-    icon_emoji: '\u{2694}\u{FE0F}',
-    category: 'tournament',
-    requirement: { type: 'tournaments_played', count: 20 },
-    reward_coins: 1500,
-    reward_xp: 750,
-    rarity: 'rare',
-    is_hidden: false,
-    is_active: true,
-    sort_order: 8,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: 'mock-9',
-    name: 'Inabalavel',
-    slug: 'inaabalavel',
-    description: 'Alcancar 10 vitorias consecutivas',
-    icon_emoji: '\u{26A1}',
-    category: 'streak',
-    requirement: { type: 'win_streak', count: 10 },
-    reward_coins: 3000,
-    reward_xp: 1500,
-    rarity: 'epic',
-    is_hidden: false,
-    is_active: true,
-    sort_order: 9,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: 'mock-10',
-    name: 'MVP Dominante',
-    slug: 'mvp-dominante',
-    description: 'Sere eleito MVP 15 vezes',
-    icon_emoji: '\u{1F451}',
-    category: 'lifetime',
-    requirement: { type: 'mvp_count', count: 15 },
-    reward_coins: 2500,
-    reward_xp: 1200,
-    rarity: 'legendary',
-    is_hidden: false,
-    is_active: true,
-    sort_order: 10,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: 'mock-11',
-    name: 'Lenda Viva',
-    slug: 'lenda-viva',
-    description: 'Alcancar 1000 eliminacoes no total',
-    icon_emoji: '\u{1F480}',
-    category: 'lifetime',
-    requirement: { type: 'kills', count: 1000 },
-    reward_coins: 5000,
-    reward_xp: 3000,
-    rarity: 'mythic',
-    is_hidden: false,
-    is_active: true,
-    sort_order: 11,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: 'mock-12',
-    name: 'Amigo de Todos',
-    slug: 'amigo-de-todos',
-    description: 'Recebe 50 votos de desportivismo',
-    icon_emoji: '\u{2764}\u{FE0F}',
-    category: 'social',
-    requirement: { type: 'sportsmanship_votes', count: 50 },
-    reward_coins: 800,
-    reward_xp: 400,
-    rarity: 'rare',
-    is_hidden: false,
-    is_active: true,
-    sort_order: 12,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: 'mock-13',
-    name: 'Cacador de Premios',
-    slug: 'cacador-de-premios',
-    description: 'Ganha premios em 5 torneios diferentes',
-    icon_emoji: '\u{1F381}',
-    category: 'tournament',
-    requirement: { type: 'prize_wins', count: 5 },
-    reward_coins: 1800,
-    reward_xp: 900,
-    rarity: 'epic',
-    is_hidden: false,
-    is_active: true,
-    sort_order: 13,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: 'mock-14',
-    name: 'Iniciante Promissor',
-    slug: 'iniciante-promissor',
-    description: 'Joga 10 partidas na tua primeira temporada',
-    icon_emoji: '\u{1F31F}',
-    category: 'seasonal',
-    requirement: { type: 'matches_played', count: 10 },
-    reward_coins: 200,
-    reward_xp: 100,
-    rarity: 'common',
-    is_hidden: false,
-    is_active: true,
-    sort_order: 14,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: 'mock-15',
-    name: 'Segredo do Mestre',
-    slug: 'segredo-do-mestre',
-    description: 'Descobre o segredo oculto da plataforma',
-    icon_emoji: '\u{1F52E}',
-    category: 'special',
-    requirement: { type: 'easter_egg', count: 1 },
-    reward_coins: 8000,
-    reward_xp: 5000,
-    rarity: 'mythic',
-    is_hidden: true,
-    is_active: true,
-    sort_order: 15,
-    created_at: '2024-01-01T00:00:00Z',
-  },
-];
 
-const MOCK_USER_ACHIEVEMENTS: (UserAchievement & { achievement?: Achievement })[] = [
-  {
-    id: 'ua-1',
-    user_id: 'user-1',
-    achievement_id: 'mock-1',
-    progress: 1,
-    target: 1,
-    is_completed: true,
-    completed_at: '2024-06-15T10:30:00Z',
-    notified: true,
-    created_at: '2024-01-01T00:00:00Z',
-    achievement: MOCK_ACHIEVEMENTS[0],
-  },
-  {
-    id: 'ua-2',
-    user_id: 'user-1',
-    achievement_id: 'mock-4',
-    progress: 3,
-    target: 5,
-    is_completed: false,
-    notified: false,
-    created_at: '2024-02-01T00:00:00Z',
-    achievement: MOCK_ACHIEVEMENTS[3],
-  },
-  {
-    id: 'ua-3',
-    user_id: 'user-1',
-    achievement_id: 'mock-2',
-    progress: 67,
-    target: 100,
-    is_completed: false,
-    notified: false,
-    created_at: '2024-01-15T00:00:00Z',
-    achievement: MOCK_ACHIEVEMENTS[1],
-  },
-  {
-    id: 'ua-4',
-    user_id: 'user-1',
-    achievement_id: 'mock-5',
-    progress: 7,
-    target: 10,
-    is_completed: false,
-    notified: false,
-    created_at: '2024-03-01T00:00:00Z',
-    achievement: MOCK_ACHIEVEMENTS[4],
-  },
-  {
-    id: 'ua-5',
-    user_id: 'user-1',
-    achievement_id: 'mock-14',
-    progress: 10,
-    target: 10,
-    is_completed: true,
-    completed_at: '2024-07-01T14:00:00Z',
-    notified: true,
-    created_at: '2024-01-01T00:00:00Z',
-    achievement: MOCK_ACHIEVEMENTS[13],
-  },
-];
 
 // =============================================================
 // Category tab definitions
@@ -610,6 +310,7 @@ function AchievementCard({
 // =============================================================
 
 export default function AchievementsPage() {
+  const { user } = useAuth();
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [userAchievements, setUserAchievements] = useState<(UserAchievement & { achievement?: Achievement })[]>([]);
   const [loading, setLoading] = useState(true);
@@ -622,25 +323,25 @@ export default function AchievementsPage() {
       try {
         const [achData, uachData] = await Promise.all([
           getAchievements(),
-          getUserAchievements('user-1'),
+          user ? getUserAchievements(user.id) : Promise.resolve([]),
         ]);
 
         if (achData.length === 0) {
-          setAchievements(MOCK_ACHIEVEMENTS);
-          setUserAchievements(MOCK_USER_ACHIEVEMENTS);
+          setAchievements([]);
+          setUserAchievements([]);
         } else {
           setAchievements(achData);
           setUserAchievements(uachData);
         }
       } catch {
-        setAchievements(MOCK_ACHIEVEMENTS);
-        setUserAchievements(MOCK_USER_ACHIEVEMENTS);
+        setAchievements([]);
+        setUserAchievements([]);
       } finally {
         setLoading(false);
       }
     }
     fetchData();
-  }, []);
+  }, [user?.id]);
 
   // Build a map for quick user-achievement lookup
   const userAchievementMap = useMemo(() => {

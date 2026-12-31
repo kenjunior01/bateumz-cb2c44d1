@@ -72,82 +72,10 @@ interface TopChallenger {
   streak: number;
 }
 
-// ── Mock data ──────────────────────────────────────────────────
-const mockActiveChallenges: ActiveChallenge[] = [
-  {
-    id: 'c1',
-    challengerName: 'Lucas Oliveira',
-    challengerAvatar: '',
-    challengerInitials: 'LO',
-    opponentName: 'Marina Costa',
-    opponentAvatar: '',
-    opponentInitials: 'MC',
-    match: 'Palmeiras vs Flamengo',
-    championship: 'Brasileirão Série A',
-    challengerScore: 3,
-    opponentScore: 2,
-    totalPredictions: 5,
-    status: 'Em Curso',
-    wager: 100,
-    timeLeft: '18h 32m',
-  },
-  {
-    id: 'c2',
-    challengerName: 'Pedro Santos',
-    challengerAvatar: '',
-    challengerInitials: 'PS',
-    opponentName: 'Ana Beatriz',
-    opponentAvatar: '',
-    opponentInitials: 'AB',
-    match: 'CBLoL Finals',
-    championship: 'Campeonato Brasileiro de LoL',
-    challengerScore: 4,
-    opponentScore: 3,
-    totalPredictions: 7,
-    status: 'Vitória',
-    wager: 250,
-  },
-  {
-    id: 'c3',
-    challengerName: 'Rafael Mendes',
-    challengerAvatar: '',
-    challengerInitials: 'RM',
-    opponentName: 'Julia Ferreira',
-    opponentAvatar: '',
-    opponentInitials: 'JF',
-    match: 'CS2 Major',
-    championship: 'IEM Katowice',
-    challengerScore: 1,
-    opponentScore: 4,
-    totalPredictions: 5,
-    status: 'Derrota',
-    wager: 100,
-  },
-  {
-    id: 'c4',
-    challengerName: 'Carla Dias',
-    challengerAvatar: '',
-    challengerInitials: 'CD',
-    opponentName: 'Bruno Alves',
-    opponentAvatar: '',
-    opponentInitials: 'BA',
-    match: 'Volley Brasil',
-    championship: 'Superliga Masculina',
-    challengerScore: 3,
-    opponentScore: 3,
-    totalPredictions: 7,
-    status: 'Empate',
-    wager: 500,
-  },
-];
+// ── Sem demonstrações ──────────────────────────────────────────────────
+const activeChallenges: ActiveChallenge[] = [];
 
-const mockTopChallengers: TopChallenger[] = [
-  { rank: 1, name: 'Thiago Ninja', avatar: '', initials: 'TN', wins: 47, losses: 8, winRate: 85, streak: 12 },
-  { rank: 2, name: 'Fernanda GG', avatar: '', initials: 'FG', wins: 43, losses: 11, winRate: 80, streak: 7 },
-  { rank: 3, name: 'Gabriel Pro', avatar: '', initials: 'GP', wins: 39, losses: 14, winRate: 74, streak: 5 },
-  { rank: 4, name: 'Isabella MVP', avatar: '', initials: 'IM', wins: 35, losses: 16, winRate: 69, streak: 4 },
-  { rank: 5, name: 'Diego Fury', avatar: '', initials: 'DF', wins: 31, losses: 19, winRate: 62, streak: 3 },
-];
+const topChallengers: TopChallenger[] = [];
 
 const championships = [
   'Brasileirão Série A',
@@ -661,7 +589,7 @@ export default function SocialPredictionChallenge() {
                   color: '#00d4ff',
                 }}
               >
-                {mockActiveChallenges.length}
+                {activeChallenges.length}
               </Badge>
             </TabsTrigger>
             <TabsTrigger
@@ -678,7 +606,7 @@ export default function SocialPredictionChallenge() {
           <TabsContent value="active">
             <div className="space-y-3 sm:space-y-4">
               <AnimatePresence>
-                {mockActiveChallenges.map((challenge, idx) => (
+                {activeChallenges.map((challenge, idx) => (
                   <ChallengeRow key={challenge.id} challenge={challenge} index={idx} />
                 ))}
               </AnimatePresence>
@@ -713,7 +641,7 @@ export default function SocialPredictionChallenge() {
               </Card>
 
               <div className="space-y-3 sm:space-y-4">
-                {mockTopChallengers.map((challenger, idx) => (
+                {topChallengers.map((challenger, idx) => (
                   <TopChallengerRow key={challenger.rank} challenger={challenger} index={idx} />
                 ))}
               </div>

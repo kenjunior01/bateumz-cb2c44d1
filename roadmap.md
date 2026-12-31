@@ -313,3 +313,8 @@
 - [x] Exigir adesão explícita para ler ou publicar mensagens comunitárias; manter moderação administrativa.
 - [x] Atualizar a página da comunidade com adesão e validar acessos de não membro, membro e administrador — teste real 8/8, moderação revista e fluxo móvel confirmado.
 - [x] Executar novo scan e atualizar somente o achado selecionado com `manage_security_finding` — scan sem problemas; tipos e build válidos.
+
+## Conteúdo real — remoção de demonstrações
+- [ ] Remover catálogos e listas fictícias, incluindo leilões, duelos, rankings, conquistas e patrocinadores inventados.
+- [ ] Retirar contagens, avatares e temporizadores que simulam atividade; preservar dados reais e conteúdo dos jogos.
+- [ ] Verificar tipos, testes focados e páginas públicas após a limpeza.

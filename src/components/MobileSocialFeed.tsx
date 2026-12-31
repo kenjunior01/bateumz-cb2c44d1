@@ -93,28 +93,6 @@ const countdown = (date: string | null) => {
 
 /* ─────────────────────────── Small pieces ─────────────────────────── */
 
-function StackedAvatars({ seed, total }: { seed: number; total: number }) {
-  const colors = ["#22d3ee", "#a855f7", "#f59e0b", "#2ea043", "#ef4444", "#3b82f6"];
-  return (
-    <div className="flex items-center gap-2">
-      <div className="flex -space-x-2">
-        {colors.slice(seed % 3, (seed % 3) + 4).map((c, i) => (
-          <div
-            key={i}
-            className="h-6 w-6 rounded-full border-2 border-black/60 flex items-center justify-center text-[9px] font-black text-black/70"
-            style={{ background: c }}
-          >
-            {["M", "J", "A", "C", "R", "S"][(seed + i) % 6]}
-          </div>
-        ))}
-      </div>
-      <span className="text-[11px] font-semibold text-white/80">
-        {total.toLocaleString("pt-PT")} já entraram
-      </span>
-    </div>
-  );
-}
-
 function ActionRail({
   liked, likes, onLike, comments, onComment, onShare, accent,
 }: {
@@ -237,9 +215,6 @@ function RaffleFeedCard({ raffle, liked, likes, onLike }: {
 
       {/* Bottom content */}
       <div className="absolute bottom-0 left-0 right-0 z-10 p-4 pr-16 pb-6">
-        <div className="mb-2 flex items-center gap-2">
-          <StackedAvatars seed={raffle.title.length} total={Math.max(raffle.sold_tickets, 12)} />
-        </div>
         <h3 className="mb-1 text-xl font-black leading-tight text-white drop-shadow-lg line-clamp-2">{raffle.title}</h3>
         <p className="mb-3 text-sm font-bold text-amber-300 drop-shadow">
           🏆 {raffle.prize_title}
@@ -279,7 +254,7 @@ function RaffleFeedCard({ raffle, liked, likes, onLike }: {
         liked={liked}
         likes={likes}
         onLike={onLike}
-        comments={Math.max(4, Math.round(raffle.sold_tickets / 9))}
+        comments={0}
         onComment={() => { window.location.href = url; }}
         onShare={share}
         accent="#a855f7"
@@ -304,7 +279,7 @@ function GameFeedCard({ game, liked, likes, onLike, liveCount }: {
             <span className="absolute h-2 w-2 animate-ping rounded-full bg-green-400 opacity-75" />
             <span className="relative h-2 w-2 rounded-full bg-green-500" />
           </span>
-          {liveCount} A JOGAR AGORA
+          JOGAR AGORA
         </span>
       </div>
 
@@ -335,7 +310,7 @@ function GameFeedCard({ game, liked, likes, onLike, liveCount }: {
         </Link>
       </div>
 
-      <ActionRail liked={liked} likes={likes} onLike={onLike} comments={Math.round(liveCount / 3)} onComment={() => { window.location.href = `/lives?game=${game.id}`; }} onShare={async () => {
+      <ActionRail liked={liked} likes={likes} onLike={onLike} comments={0} onComment={() => { window.location.href = `/lives?game=${game.id}`; }} onShare={async () => {
         const u = `${window.location.origin}/lives?game=${game.id}`;
         try { if (navigator.share) await navigator.share({ title: game.label, url: u }); else await navigator.clipboard.writeText(u); } catch {}
       }} accent="#22d3ee" />
@@ -406,7 +381,7 @@ function WinnerFeedCard({ winner, liked, likes, onLike }: {
         </Link>
       </div>
 
-      <ActionRail liked={liked} likes={likes} onLike={onLike} comments={12} onComment={() => { window.location.href = "/marketplace"; }} onShare={async () => {
+      <ActionRail liked={liked} likes={likes} onLike={onLike} comments={0} onComment={() => { window.location.href = "/marketplace"; }} onShare={async () => {
         try { if (navigator.share) await navigator.share({ title: "Vencedor no Bateu!", url: window.location.origin }); else await navigator.clipboard.writeText(window.location.origin); } catch {}
       }} accent="#fbbf24" />
     </div>
@@ -521,14 +496,11 @@ export default function MobileSocialFeed() {
     const r = [...raffles];
     const w = [...winners];
     const g = [...TOP_GAMES];
-    const liveCounts: Record<string, number> = {};
-    const baseLive = 40 + Math.floor(Date.now() / 60000) % 90;
 
     let gi = 0;
     const pushGame = () => {
       if (gi < g.length) {
         const game = g[gi++];
-        liveCounts[game.id] = baseLive + ((game.id.length * 37) % 60);
         cards.push({ kind: "game", key: `game-${game.id}`, game });
       }
     };
@@ -613,7 +585,7 @@ export default function MobileSocialFeed() {
                   liked={likedIds.has(card.key)}
                   likes={likeCountFor(card.key)}
                   onLike={() => toggleLike(card.key)}
-                  liveCount={40 + ((card.game.id.length * 37) % 90)}
+                  liveCount={0}
                 />
               )}
               {card.kind === "winner" && (

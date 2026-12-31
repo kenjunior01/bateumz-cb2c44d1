@@ -32,29 +32,10 @@ const CATEGORIES = [
 type CatId = typeof CATEGORIES[number]["id"];
 
 // ── Torneios (Challengermode: brackets, temporadas, prémios) ─
-const TOURNAMENTS = [
-  {
-    id: "t_semanal", name: "Arena Weekly Smash", game: "Bateu World 3D", emoji: "🌍",
-    prize: "15.000 MT + Cupão 1GB", slots: 64, filled: 51, format: "Eliminação simples",
-    endsIn: 2 * 24 * 3600 + 7 * 3600, season: "Temporada 1", featured: true,
-  },
-  {
-    id: "t_duelos", name: "Copa de Duelos 1v1", game: "Arena dos Duelos", emoji: "⚔️",
-    prize: "8.000 MT", slots: 32, filled: 28, format: "Bracket duplo",
-    endsIn: 9 * 3600 + 42 * 60, season: "Temporada 1", featured: false,
-  },
-  {
-    id: "t_empresas", name: "Torneio das Empresas", game: "Desafios de marca", emoji: "🏢",
-    prize: "Prémios reais das empresas", slots: 48, filled: 33, format: "Grupos + playoff",
-    endsIn: 5 * 24 * 3600, season: "Edição de Outubro", featured: false,
-  },
-];
+const TOURNAMENTS: { id: string; name: string; game: string; emoji: string; prize: string; slots: number; filled: number; format: string; endsIn: number; season: string; featured: boolean; }[] = [];
 
 // ── Copas FACEIT-style ──────────────────────────────────────
-const CUPS = [
-  { id: "daily", name: "Copa Diária", when: "Todos os dias · 20:00", slots: 64, filled: 40, reward: "1.500 MT + 300 pontos", level: "Nível 3+", emoji: "🔥" },
-  { id: "weekly", name: "Copa Semanal", when: "Domingo · 16:00", slots: 128, filled: 74, reward: "10.000 MT + título ELITE", level: "Nível 5+", emoji: "👑" },
-];
+const CUPS: { id: string; name: string; when: string; slots: number; filled: number; reward: string; level: string; emoji: string; }[] = [];
 
 // ── Missões diárias (progresso real) ────────────────────────
 interface MissionDef { id: string; label: string; desc: string; target: number; reward: string; icon: typeof Target }
@@ -81,13 +62,6 @@ const RANK_PERIODS = ["daily", "weekly", "monthly", "global"] as const;
 type Period = typeof RANK_PERIODS[number];
 const PERIOD_LABEL: Record<Period, string> = { daily: "Diário", weekly: "Semanal", monthly: "Mensal", global: "Global" };
 
-const DEMO_PLAYERS = [
-  { name: "Kudumba", base: 2840 }, { name: "Zalala", base: 2695 }, { name: "Nhamirre", base: 2510 },
-  { name: "Tchaka", base: 2380 }, { name: "Mabja", base: 2205 }, { name: "Quissico", base: 2040 },
-  { name: "Xitende", base: 1875 }, { name: "Nwamatheu", base: 1710 },
-];
-function seeded(n: number) { const x = Math.sin(n) * 10000; return x - Math.floor(x); }
-
 // cores de nível estilo FACEIT
 function levelInfo(pts: number) {
   const lvl = Math.max(1, Math.min(10, 1 + Math.floor(Math.sqrt(Math.max(0, pts)) / 15)));
@@ -95,11 +69,7 @@ function levelInfo(pts: number) {
   return { lvl, color };
 }
 
-const REWARDS = [
-  { id: "dados", name: "Cupão de Dados 1GB", desc: "Qualquer operadora, entregue via WhatsApp", cost: 5000, emoji: "📶" },
-  { id: "creditos", name: "Créditos Bateu", desc: "2.000 créditos para leilões e jogos", cost: 2000, emoji: "🪙" },
-  { id: "bilhete", name: "Bilhete Extra de Sorteio", desc: "+1 bilhete no sorteio ativo à escolha", cost: 1500, emoji: "🎟️" },
-];
+const REWARDS: { id: string; name: string; desc: string; cost: number; emoji: string; }[] = [];
 
 export default function Arena() {
   const { user } = useAuth();
@@ -130,18 +100,10 @@ export default function Arena() {
     } catch { /* ignore */ }
   }, []);
 
-  // ranking: Supabase com fallback demo honesto
+  // Ranking exclusivamente de registos reais.
   useEffect(() => {
     let dead = false;
     (async () => {
-      const seedBase = RANK_PERIODS.indexOf(period) + 1;
-      const demo = DEMO_PLAYERS.map((p, i) => ({
-        name: p.name,
-        pts: Math.round(p.base * (0.55 + seeded(seedBase * 17 + i) * 0.35)),
-        wr: Math.round(52 + seeded(seedBase * 31 + i) * 26),
-        trend: Math.round(seeded(seedBase * 53 + i) * 3) - 1,
-        demo: true,
-      }));
       try {
         const { data, error } = await (supabase as any)
           .from("engagement_points")
@@ -149,21 +111,21 @@ export default function Arena() {
           .order("points", { ascending: false })
           .limit(8);
         if (dead) return;
-        if (!error && data && data.length >= 3) {
+        if (!error && data && data.length > 0) {
           setRankRows((data as any[]).map((r, i) => ({
             name: `Herói ${String(r.user_id || "??").slice(0, 6)}`,
             pts: r.points || 0,
-            wr: Math.round(50 + seeded(i) * 30),
-            trend: Math.round(seeded(i + 9) * 3) - 1,
+            wr: 0,
+            trend: 0,
             demo: false,
           })));
           setRankDemo(false);
         } else {
-          setRankRows(demo);
-          setRankDemo(true);
+          setRankRows([]);
+          setRankDemo(false);
         }
       } catch {
-        if (!dead) { setRankRows(demo); setRankDemo(true); }
+        if (!dead) { setRankRows([]); setRankDemo(false); }
       }
     })();
     return () => { dead = true; };
@@ -439,13 +401,11 @@ export default function Arena() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="font-bold text-[13px] truncate">{r.name}</div>
-                      <div className="text-[9px] text-slate-500">win rate {r.wr}% · nível {li.lvl} de habilidade</div>
+                      <div className="text-[9px] text-slate-500">nível {li.lvl} de habilidade</div>
                     </div>
                     <div className="text-right">
                       <div className="font-black text-[13px]">{r.pts.toLocaleString("pt-MZ")}</div>
-                      <div className={`text-[9px] font-bold ${r.trend > 0 ? "text-emerald-400" : r.trend < 0 ? "text-rose-400" : "text-slate-500"}`}>
-                        {r.trend > 0 ? "▲ subiu" : r.trend < 0 ? "▼ desceu" : "— estável"}
-                      </div>
+
                     </div>
                   </div>
                 );

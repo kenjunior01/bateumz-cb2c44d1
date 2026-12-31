@@ -88,7 +88,7 @@ const USER_KEY = 'bateu_p2p_user';
 /* ------------------------------------------------------------------ */
 
 const uid = () => Math.random().toString(36).slice(2, 10);
-const getLocalBets = (): P2PBet[] => { try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch { return []; } };
+const getLocalBets = (): P2PBet[] => { try { return (JSON.parse(localStorage.getItem(LS_KEY) || '[]') as P2PBet[]).filter(b => !b.id.startsWith('demo_') && !b.challenger_id.startsWith('bot_')); } catch { return []; } };
 const setLocalBets = (b: P2PBet[]) => { try { localStorage.setItem(LS_KEY, JSON.stringify(b)); } catch { /* ignore */ } };
 const getStats = (): PlayerStats => { try { return JSON.parse(localStorage.getItem(STATS_KEY) || '{}'); } catch { return { total_wins: 0, total_losses: 0, total_draws: 0, total_wagered: 0, total_won: 0, current_streak: 0, best_streak: 0 }; } };
 const setStats = (s: PlayerStats) => { try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch { /* ignore */ } };
@@ -515,20 +515,6 @@ export default function P2PBetArena({ onScore, liveCode }: Props) {
   });
   const leaderboard = Array.from(leaderboardMap.values()).sort((a, b) => b.wins - a.wins || a.losses - b.losses);
   const filteredLeaderboard = filterRegion ? leaderboard.filter(p => p.region === filterRegion) : leaderboard;
-
-  /* ---- Seed some demo bets if empty ---- */
-  useEffect(() => {
-    if (bets.length > 0) return;
-    const demoBets: P2PBet[] = Array.from({ length: 6 }, (_, i) => ({
-      id: 'demo_' + i, challenger_id: 'bot_' + i, challenger_name: BOT_NAMES[i % BOT_NAMES.length],
-      challenger_region: COUNTRIES[i % COUNTRIES.length].code,
-      game_type: GAME_TYPES[i % GAME_TYPES.length], bet_amount: [50, 100, 200, 500, 1000, 250][i],
-      currency, difficulty: (['facil', 'medio', 'dificil'] as const)[i % 3],
-      time_limit: TIME_OPTIONS[i % 4].value, status: 'open',
-      created_at: new Date(Date.now() - i * 600000).toISOString(),
-    }));
-    saveBets(demoBets);
-  }, []);
 
   const tabs = [
     { key: 'arena' as const, label: 'Arena', icon: <Swords className="w-4 h-4" /> },

@@ -33,25 +33,7 @@ interface Confronto {
   termina: boolean;
 }
 
-function buildBrackets(): { confrontos: Confronto[]; campeao: PowerRankTeam | null } {
-  const pr = getPowerRankings();
-  const [t1, t2, t3, t4, t5, t6, t7, t8] = [pr[0], pr[1], pr[2], pr[3], pr[4], pr[5], pr[6], pr[7]];
-
-  const q: Confronto[] = [
-    { id: "q1", fase: "quartos", a: { equipa: t1, placar: 2, venceu: true }, b: { equipa: t8, placar: 0, venceu: false }, ao_vivo: false, termina: false },
-    { id: "q2", fase: "quartos", a: { equipa: t4, placar: 1, venceu: false }, b: { equipa: t5, placar: 2, venceu: true }, ao_vivo: false, termina: false },
-    { id: "q3", fase: "quartos", a: { equipa: t2, placar: 2, venceu: true }, b: { equipa: t7, placar: 1, venceu: false }, ao_vivo: false, termina: false },
-    { id: "q4", fase: "quartos", a: { equipa: t3, placar: 1, venceu: false }, b: { equipa: t6, placar: 2, venceu: true }, ao_vivo: false, termina: false },
-  ];
-  const s: Confronto[] = [
-    { id: "s1", fase: "semis", a: { equipa: t1, placar: 2, venceu: true }, b: { equipa: t5, placar: 1, venceu: false }, ao_vivo: false, termina: false },
-    { id: "s2", fase: "semis", a: { equipa: t2, placar: 1, venceu: false }, b: { equipa: t6, placar: 1, venceu: false }, ao_vivo: true, termina: false },
-  ];
-  const f: Confronto[] = [
-    { id: "f1", fase: "final", a: { equipa: t1, placar: 0, venceu: false }, b: { equipa: null, placar: 0, venceu: false }, ao_vivo: false, termina: true },
-  ];
-  return { confrontos: [...q, ...s, ...f], campeao: null };
-}
+function buildBrackets(): { confrontos: Confronto[]; campeao: PowerRankTeam | null } { return { confrontos: [], campeao: null }; }
 
 function CartaoEquipa({ slot, pequeno }: { slot: Slot; pequeno?: boolean }) {
   const e = slot.equipa;

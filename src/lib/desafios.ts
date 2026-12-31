@@ -89,84 +89,11 @@ export const TETO_META: Record<Exclude<MetaDesafio["tipo"], "podio">, number> = 
 export const PREMIO_MIN = 50;
 export const PREMIO_MAX = 10000;
 
-// ── catálogo do lançamento (empresas fictícias — NADA de marcas reais) ──
+// Sem desafios de patrocinadores inventados.
 const EMPRESA = (id: string, nome: string, sector: string, cor: string, iniciais: string, tagline: string): EmpresaPatro =>
   ({ id, nome, sector, cor, iniciais, tagline });
 
-export const CATALOGO_DESAFIOS: DesafioEmpresa[] = [
-  {
-    id: "tropicola-podio-praia",
-    empresa: EMPRESA("tropicola", "TropiCola", "Bebidas", "#e0453a", "TC", "O gás que acompanha a tua derrapagem."),
-    titulo: "Pódio na Praia do Bateu",
-    desc: "A TropiCola patrocina o pódio tropical: termina TOP 3 na Praia do Bateu e leva o prémio em moedas.",
-    meta: { tipo: "podio", pista: "praia", top: 3, modo: "qualquer" },
-    premioMoedas: 400, premioXp: 60, nivelMin: 1,
-    criadoEm: 0,
-  },
-  {
-    id: "turbotec-caixas",
-    empresa: EMPRESA("turbotec", "TurboTec Peças", "Auto-peças", "#31c46c", "TT", "Peças que o teu kart merece."),
-    titulo: "Caçador de Caixas «?»",
-    desc: "Abre 12 caixas «?» em corridas — a TurboTec paga cada surpresa em moedas de engenharia.",
-    meta: { tipo: "caixas", n: 12 },
-    premioMoedas: 350, premioXp: 40, nivelMin: 1,
-    criadoEm: 0,
-  },
-  {
-    id: "aeroamazonica-online",
-    empresa: EMPRESA("aeroamazonica", "AeroAmazónica", "Viação", "#2ea043", "AA", "Voamos alto — tu também."),
-    titulo: "Estreia Online",
-    desc: "Completa 3 corridas na SALA ONLINE com pilotos reais — a AeroAmazónica celebra a tua estreia internacional.",
-    meta: { tipo: "onlineCorridas", n: 3 },
-    premioMoedas: 500, premioXp: 80, nivelMin: 2,
-    criadoEm: 0,
-  },
-  {
-    id: "cascaecia-vitorias",
-    empresa: EMPRESA("cascaecia", "Casca & Cia.", "Armas de kart", "#3ddc55", "C&C", "Casca que nunca falha… quase nunca."),
-    titulo: "3 Vitórias no Circuito",
-    desc: "Vence 3 corridas (solo, online ou batalha) — a Casca & Cia. acredita no campeão dentro de ti.",
-    meta: { tipo: "vitorias", n: 3, modo: "qualquer" },
-    premioMoedas: 600, premioXp: 90, nivelMin: 2,
-    criadoEm: 0,
-  },
-  {
-    id: "balloonbank-baloes",
-    empresa: EMPRESA("balloonbank", "BalloonBank Seguros", "Seguros", "#9b3de0", "BB", "Cobrimos balões estourados."),
-    titulo: "Estourador Profissional",
-    desc: "Estoura 10 balões de rivais na BATALHA — o BalloonBank paga por balão documentado.",
-    meta: { tipo: "baloes", n: 10 },
-    premioMoedas: 450, premioXp: 70, nivelMin: 1,
-    criadoEm: 0,
-  },
-  {
-    id: "pneusmumbo-moedas",
-    empresa: EMPRESA("pneusmumbo", "Pneus Mumbo", "Pneus", "#e6b31e", "PM", "Agarra o asfalto. Ou a areia."),
-    titulo: "Rico em Moedas",
-    desc: "Recolhe 20 moedas NUMA única corrida — os Pneus Mumbo pagam a linha perfeita.",
-    meta: { tipo: "moedasCorrida", n: 20 },
-    premioMoedas: 300, premioXp: 45, nivelMin: 1,
-    criadoEm: 0,
-  },
-  {
-    id: "bancolendas-corridas",
-    empresa: EMPRESA("bancolendas", "Banco das Lendas", "Banca", "#e0b31e", "BL", "Onde os campeões guardam o ouro."),
-    titulo: "Maratona do Circuito",
-    desc: "Completa 5 corridas quaisquer (corrida, batalha ou online) — o Banco das Lendas rende o bónus à vista.",
-    meta: { tipo: "corridasCompletas", n: 5, modo: "qualquer" },
-    premioMoedas: 380, premioXp: 55, nivelMin: 1,
-    criadoEm: 0,
-  },
-  {
-    id: "energeticozimbo-podio-vulcao",
-    empresa: EMPRESA("energeticozimbo", "Energético Zimbo", "Energéticos", "#ff5a2a", "EZ", "Calor que acende o turbo."),
-    titulo: "Frieza no Vulcão",
-    desc: "Sobe ao pódio (TOP 3) no Vulcão Ferido — o Zimbo paga o único desafio que arde mais que a lava.",
-    meta: { tipo: "podio", pista: "vulcao", top: 3, modo: "qualquer" },
-    premioMoedas: 550, premioXp: 85, nivelMin: 4,
-    criadoEm: 0,
-  },
-];
+export const CATALOGO_DESAFIOS: DesafioEmpresa[] = [];
 
 // ── persistência honesta (aparelho) ───────────────────────────
 function lsLer(chave: string): string | null {

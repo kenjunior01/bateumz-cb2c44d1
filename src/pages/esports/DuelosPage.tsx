@@ -53,177 +53,18 @@ if (typeof window !== 'undefined') {
 }
 
 // ============================================================
-// MOCK DATA (substituir por Supabase quando a tabela existir)
+// Sem listas de demonstração
 // ============================================================
 
-const MOCK_OPEN_DUELS: P2PChallenge[] = [
-  {
-    id: 'd1', challenge_type: 'duel', status: 'waiting_opponent',
-    creator_id: 'u1', creator_display_name: 'xNightFury', creator_avatar_url: '',
-    creator_prediction: 'Team Alpha vence', creator_score: 0,
-    opponent_id: undefined, opponent_display_name: undefined, opponent_score: 0,
-    match_id: 'm1', championship_name: 'Liga MZ Pro',
-    match_label: 'Alpha vs Omega', market_type: 'match_winner',
-    wager_amount: 100, prize_pool: 100, platform_fee: 5,
-    format: 'single_match', total_rounds: 1, current_round: 0,
-    expires_at: new Date(Date.now() + 18 * 3600000).toISOString(),
-    is_public: true, spectator_count: 12, chat_enabled: true,
-    trash_talk: 'Tens coragem para me enfrentar?',
-    invite_code: 'NR7K2M', created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'd2', challenge_type: 'duel', status: 'waiting_opponent',
-    creator_id: 'u2', creator_display_name: 'QueenSlayer', creator_avatar_url: '',
-    creator_prediction: 'Map Nuke vai para OT', creator_score: 0,
-    opponent_id: undefined, opponent_display_name: undefined, opponent_score: 0,
-    match_id: 'm2', championship_name: 'CS2 Masters',
-    match_label: 'Nexus vs Flames', market_type: 'map_winner',
-    wager_amount: 250, prize_pool: 250, platform_fee: 12,
-    format: 'best_of_3', total_rounds: 3, current_round: 0,
-    expires_at: new Date(Date.now() + 6 * 3600000).toISOString(),
-    is_public: true, spectator_count: 34, chat_enabled: true,
-    trash_talk: 'Sou imbativel em BO3. Provem o contrario.',
-    invite_code: 'K3P9XZ', created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'd3', challenge_type: 'duel', status: 'waiting_opponent',
-    creator_id: 'u3', creator_display_name: 'BlazeMaster', creator_avatar_url: '',
-    creator_prediction: 'MVP vai ser xNightFury', creator_score: 0,
-    opponent_id: undefined, opponent_display_name: undefined, opponent_score: 0,
-    match_id: 'm3', championship_name: 'Valorant Challengers',
-    match_label: 'Storm vs Phoenix', market_type: 'mvp',
-    wager_amount: 50, prize_pool: 50, platform_fee: 2,
-    format: 'single_match', total_rounds: 1, current_round: 0,
-    expires_at: new Date(Date.now() + 36 * 3600000).toISOString(),
-    is_public: true, spectator_count: 5, chat_enabled: true,
-    invite_code: 'ABC123', created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'd4', challenge_type: 'duel', status: 'waiting_opponent',
-    creator_id: 'u4', creator_display_name: 'ShadowKing', creator_avatar_url: '',
-    creator_prediction: 'Primeira eliminacao em < 2min', creator_score: 0,
-    opponent_id: undefined, opponent_display_name: undefined, opponent_score: 0,
-    match_id: 'm4', championship_name: 'PUBG Mobile Cup',
-    match_label: 'Final Grande', market_type: 'first_blood',
-    wager_amount: 500, prize_pool: 500, platform_fee: 25,
-    format: 'single_match', total_rounds: 1, current_round: 0,
-    expires_at: new Date(Date.now() + 2 * 3600000).toISOString(),
-    is_public: true, spectator_count: 67, chat_enabled: true,
-    trash_talk: '500 moedas. Sem fraquezas.',
-    invite_code: 'QW4RTY', created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-  },
-];
+const EMPTY_OPEN_DUELS: P2PChallenge[] = [];
 
-const MOCK_GROUP_CHALLENGES: P2PChallenge[] = [
-  {
-    id: 'g1', challenge_type: 'group', status: 'active',
-    creator_id: 'u5', creator_display_name: 'TournamentKing', creator_avatar_url: '',
-    creator_prediction: 'Team Alpha', creator_score: 0, opponent_score: 0,
-    participants: [
-      { user_id: 'u5', display_name: 'TournamentKing', score: 0, wager_paid: true, joined_at: new Date().toISOString() },
-      { user_id: 'u6', display_name: 'SniperElite', score: 0, wager_paid: true, joined_at: new Date().toISOString() },
-      { user_id: 'u7', display_name: 'QuickScope', score: 0, wager_paid: true, joined_at: new Date().toISOString() },
-    ],
-    max_participants: 8, match_id: 'm5', championship_name: 'Liga MZ Pro',
-    match_label: 'Semi-Final: Alpha vs Beta', market_type: 'match_winner',
-    wager_amount: 100, prize_pool: 300, platform_fee: 15,
-    format: 'single_match', total_rounds: 1, current_round: 1,
-    expires_at: new Date(Date.now() + 24 * 3600000).toISOString(),
-    is_public: true, spectator_count: 45, chat_enabled: true,
-    invite_code: 'GRP001', created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'g2', challenge_type: 'group', status: 'active',
-    creator_id: 'u8', creator_display_name: 'PredictPro', creator_avatar_url: '',
-    creator_prediction: 'OT Nuke', creator_score: 0, opponent_score: 0,
-    participants: [
-      { user_id: 'u8', display_name: 'PredictPro', score: 0, wager_paid: true, joined_at: new Date().toISOString() },
-      { user_id: 'u9', display_name: 'AceHigh', score: 0, wager_paid: true, joined_at: new Date().toISOString() },
-      { user_id: 'u10', display_name: 'BlazeRun', score: 0, wager_paid: true, joined_at: new Date().toISOString() },
-      { user_id: 'u11', display_name: 'ViperStrike', score: 0, wager_paid: true, joined_at: new Date().toISOString() },
-      { user_id: 'u12', display_name: 'FrostByte', score: 0, wager_paid: true, joined_at: new Date().toISOString() },
-    ],
-    max_participants: 6, match_id: 'm6', championship_name: 'CS2 Masters',
-    match_label: 'Nexus vs Flames', market_type: 'map_winner',
-    wager_amount: 50, prize_pool: 250, platform_fee: 12,
-    format: 'single_match', total_rounds: 1, current_round: 1,
-    expires_at: new Date(Date.now() + 12 * 3600000).toISOString(),
-    is_public: true, spectator_count: 28, chat_enabled: true,
-    invite_code: 'GRP002', created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-  },
-];
+const GROUP_CHALLENGES: P2PChallenge[] = [];
 
-const MOCK_MY_CHALLENGES: P2PChallenge[] = [
-  {
-    id: 'mc1', challenge_type: 'duel', status: 'active',
-    creator_id: 'me', creator_display_name: 'Tu', creator_avatar_url: '',
-    creator_prediction: 'Alpha vence 2-0', creator_score: 2,
-    opponent_id: 'u2', opponent_display_name: 'QueenSlayer', opponent_avatar_url: '',
-    opponent_prediction: 'Flames vence', opponent_score: 1,
-    match_id: 'm10', championship_name: 'CS2 Masters',
-    match_label: 'Alpha vs Omega', market_type: 'match_winner',
-    wager_amount: 200, prize_pool: 400, platform_fee: 20,
-    winner_id: undefined,
-    format: 'best_of_3', total_rounds: 3, current_round: 3,
-    expires_at: new Date(Date.now() + 48 * 3600000).toISOString(),
-    is_public: true, spectator_count: 89, chat_enabled: true,
-    trash_talk: 'Vais ver o que e bom!',
-    invite_code: 'MYD001', started_at: new Date(Date.now() - 3600000).toISOString(),
-    created_at: new Date(Date.now() - 7200000).toISOString(), updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'mc2', challenge_type: 'duel', status: 'completed',
-    creator_id: 'u3', creator_display_name: 'BlazeMaster', creator_avatar_url: '',
-    creator_prediction: 'Phoenix vence', creator_score: 0,
-    opponent_id: 'me', opponent_display_name: 'Tu', opponent_avatar_url: '',
-    opponent_prediction: 'Storm vence', opponent_score: 1,
-    match_id: 'm11', championship_name: 'Valorant Challengers',
-    match_label: 'Storm vs Phoenix', market_type: 'match_winner',
-    wager_amount: 150, prize_pool: 300, platform_fee: 15,
-    winner_id: 'me', winner_display_name: 'Tu',
-    format: 'single_match', total_rounds: 1, current_round: 1,
-    expires_at: new Date(Date.now() - 24 * 3600000).toISOString(),
-    is_public: true, spectator_count: 56, chat_enabled: true,
-    invite_code: 'MYD002', started_at: new Date(Date.now() - 48 * 3600000).toISOString(),
-    completed_at: new Date(Date.now() - 24 * 3600000).toISOString(),
-    created_at: new Date(Date.now() - 72 * 3600000).toISOString(), updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'mc3', challenge_type: 'group', status: 'completed',
-    creator_id: 'u8', creator_display_name: 'PredictPro', creator_avatar_url: '',
-    creator_prediction: 'Flames', creator_score: 0, opponent_score: 0,
-    participants: [
-      { user_id: 'u8', display_name: 'PredictPro', score: 0, wager_paid: true, joined_at: new Date(Date.now() - 72 * 3600000).toISOString() },
-      { user_id: 'me', display_name: 'Tu', score: 1, wager_paid: true, joined_at: new Date(Date.now() - 71 * 3600000).toISOString() },
-      { user_id: 'u9', display_name: 'AceHigh', score: 0, wager_paid: true, joined_at: new Date(Date.now() - 70 * 3600000).toISOString() },
-      { user_id: 'u10', display_name: 'BlazeRun', score: 0, wager_paid: true, joined_at: new Date(Date.now() - 69 * 3600000).toISOString() },
-    ],
-    max_participants: 6, match_id: 'm12', championship_name: 'Liga MZ Pro',
-    match_label: 'Final: Nexus vs Storm', market_type: 'match_winner',
-    wager_amount: 100, prize_pool: 400, platform_fee: 20,
-    winner_id: 'me', winner_display_name: 'Tu',
-    format: 'single_match', total_rounds: 1, current_round: 1,
-    expires_at: new Date(Date.now() - 48 * 3600000).toISOString(),
-    is_public: true, spectator_count: 102, chat_enabled: true,
-    invite_code: 'GRP003', started_at: new Date(Date.now() - 72 * 3600000).toISOString(),
-    completed_at: new Date(Date.now() - 48 * 3600000).toISOString(),
-    created_at: new Date(Date.now() - 96 * 3600000).toISOString(), updated_at: new Date().toISOString(),
-  },
-];
+const MY_CHALLENGES: P2PChallenge[] = [];
 
-const MOCK_TOP_DUELERS: P2PDuelStats[] = [
-  { user_id: 'u1', total_duels: 47, duels_won: 35, duels_lost: 10, duels_draw: 2, win_rate: 74, current_streak: 5, best_streak: 12, total_wagered: 12500, total_won: 18200, total_profit: 5700, biggest_win: 1200 },
-  { user_id: 'u2', total_duels: 63, duels_won: 44, duels_lost: 16, duels_draw: 3, win_rate: 70, current_streak: 3, best_streak: 9, total_wagered: 18900, total_won: 24600, total_profit: 5700, biggest_win: 950 },
-  { user_id: 'u5', total_duels: 31, duels_won: 22, duels_lost: 7, duels_draw: 2, win_rate: 71, current_streak: 0, best_streak: 8, total_wagered: 7750, total_won: 10500, total_profit: 2750, biggest_win: 800 },
-  { user_id: 'u3', total_duels: 28, duels_won: 18, duels_lost: 9, duels_draw: 1, win_rate: 64, current_streak: 1, best_streak: 6, total_wagered: 5600, total_won: 7200, total_profit: 1600, biggest_win: 600 },
-  { user_id: 'u4', total_duels: 55, duels_won: 33, duels_lost: 20, duels_draw: 2, win_rate: 60, current_streak: 2, best_streak: 7, total_wagered: 22000, total_won: 28500, total_profit: 6500, biggest_win: 1500 },
-];
+const TOP_DUELERS: P2PDuelStats[] = [];
 
-const MOCK_USER_STATS: P2PDuelStats = {
-  user_id: 'me', total_duels: 12, duels_won: 8, duels_lost: 3, duels_draw: 1,
-  win_rate: 67, current_streak: 2, best_streak: 5,
-  total_wagered: 2400, total_won: 3200, total_profit: 800, biggest_win: 570,
-};
+
 
 // ============================================================
 // HELPERS
@@ -281,7 +122,7 @@ export default function DuelosPage() {
     return () => { alive = false; };
   }, []);
 
-  const openDuels = realDuels.length > 0 ? realDuels : MOCK_OPEN_DUELS;
+  const openDuels = realDuels;
   const duelsAreReal = realDuels.length > 0;
 
   // Effects state
@@ -292,10 +133,10 @@ export default function DuelosPage() {
   const [toastState, setToastState] = useState({ show: false, message: '', icon: '', color: '' });
 
   // CountUp for hero stats
-  const totalPool = useCountUp({ end: 12450, duration: 2000, separator: '.' });
-  const activeDuels = useCountUp({ end: 23, duration: 1500 });
-  const groupChallenges = useCountUp({ end: 8, duration: 1200 });
-  const streakRecord = useCountUp({ end: 12, duration: 1800 });
+  const totalPool = useCountUp({ end: openDuels.reduce((sum, duel) => sum + duel.prize_pool, 0), duration: 2000, separator: '.' });
+  const activeDuels = useCountUp({ end: openDuels.length, duration: 1500 });
+  const groupChallenges = useCountUp({ end: 0, duration: 1200 });
+  const streakRecord = useCountUp({ end: 0, duration: 1800 });
 
   // Show a P2P toast notification
   const showP2PToast = useCallback((message: string, icon: string, color: string) => {
@@ -332,7 +173,7 @@ export default function DuelosPage() {
     setTimeout(() => setCopiedCode(null), 2000);
   };
 
-  // REA: aceitar duelo REAL (escrow na carteira) — com fallback prévia
+  // Aceitar apenas duelos reais.
   const handleAcceptDuel = async (duel: P2PChallenge) => {
     if (!user) {
       toast({ title: 'Inicia sessão para duelar', description: 'Os duelos com escrow real exigem conta e carteira.' });
@@ -341,13 +182,7 @@ export default function DuelosPage() {
     }
     const isReal = duelsAreReal && realDuels.some(d => d.id === duel.id);
     if (!isReal) {
-      // Prévia/demo — mantém a experiência mas deixa claro que não é real
-      sfx.duelAccepted();
-      sfx.battleStart();
-      setShakeTrigger(prev => prev + 1);
-      setEnergyTrigger(prev => prev + 1);
-      haptics.heavy();
-      toast({ title: 'Prévia', description: 'Este é um duelo de demonstração. Cria um duelo real para competir com escrow.' });
+      toast({ title: 'Duelo indisponível', description: 'Este duelo não está disponível.' });
       return;
     }
     setJoiningId(duel.id);
@@ -509,10 +344,10 @@ export default function DuelosPage() {
             transition={{ delay: 0.2, duration: 0.4 }}
             className="mt-5 flex flex-wrap gap-3"
           >
-            <AnimatedQuickStat icon={Swords} label="Duelos Ativos" endValue={23} color="#00d4ff" />
-            <AnimatedQuickStat icon={Users} label="Desafios de Grupo" endValue={8} color="#7b2ff7" />
-            <AnimatedQuickStat icon={Coins} label="Pool Total" endValue={12450} color="#fbbf24" prefix="" suffix="" formatNumber />
-            <AnimatedQuickStat icon={Flame} label="Streak Record" endValue={12} color="#ff4655" />
+            <AnimatedQuickStat icon={Swords} label="Duelos Ativos" endValue={openDuels.length} color="#00d4ff" />
+            <AnimatedQuickStat icon={Users} label="Desafios de Grupo" endValue={0} color="#7b2ff7" />
+            <AnimatedQuickStat icon={Coins} label="Pool Total" endValue={openDuels.reduce((sum, duel) => sum + duel.prize_pool, 0)} color="#fbbf24" prefix="" suffix="" formatNumber />
+            <AnimatedQuickStat icon={Flame} label="Streak Record" endValue={0} color="#ff4655" />
           </motion.div>
 
           {/* Create Challenge Button */}
@@ -566,12 +401,12 @@ export default function DuelosPage() {
                 <span className="relative z-10">{tab.label}</span>
                 {tab.id === 'arena' && (
                   <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-full bg-[#ff4655] text-[10px] font-black text-white">
-                    {openDuels.length + MOCK_GROUP_CHALLENGES.length}
+                    {openDuels.length + GROUP_CHALLENGES.length}
                   </span>
                 )}
-                {tab.id === 'meus' && MOCK_MY_CHALLENGES.filter(c => c.status === 'active').length > 0 && (
+                {tab.id === 'meus' && MY_CHALLENGES.filter(c => c.status === 'active').length > 0 && (
                   <span className="relative z-10 flex h-5 w-5 items-center justify-center rounded-full bg-[#fbbf24] text-[10px] font-black text-black">
-                    {MOCK_MY_CHALLENGES.filter(c => c.status === 'active').length}
+                    {MY_CHALLENGES.filter(c => c.status === 'active').length}
                   </span>
                 )}
               </button>
@@ -663,11 +498,11 @@ export default function DuelosPage() {
                       <Users className="w-4 h-4 text-[#7b2ff7]" />
                       <span className="text-sm font-bold text-[#7b2ff7]">DESAFIOS DE GRUPO</span>
                     </div>
-                    <span className="text-xs text-zinc-600">{MOCK_GROUP_CHALLENGES.length} grupos abertos</span>
+                    <span className="text-xs text-zinc-600">{GROUP_CHALLENGES.length} grupos abertos</span>
                     <div className="flex-1 h-px bg-gradient-to-r from-[#7b2ff7]/20 to-transparent" />
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {MOCK_GROUP_CHALLENGES.map((gc) => (
+                    {GROUP_CHALLENGES.map((gc) => (
                       <GroupChallengeCard
                         key={gc.id}
                         challenge={gc}
@@ -705,12 +540,12 @@ export default function DuelosPage() {
               transition={{ duration: 0.25 }}
             >
               {/* User Stats Card */}
-              <MyDuelStatsCard stats={MOCK_USER_STATS} />
+              <p className="text-sm text-muted-foreground">Sem estatísticas disponíveis.</p>
 
               {/* My Challenges List */}
               <div className="mt-6 space-y-4">
                 <h3 className="text-lg font-bold text-white">Historico de Desafios</h3>
-                {MOCK_MY_CHALLENGES.map((c) => (
+                {MY_CHALLENGES.map((c) => (
                   <MyChallengeRow key={c.id} challenge={c} />
                 ))}
               </div>
@@ -725,7 +560,7 @@ export default function DuelosPage() {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.25 }}
             >
-              <P2PRankingTable duelers={MOCK_TOP_DUELERS} />
+              <P2PRankingTable duelers={TOP_DUELERS} />
             </motion.div>
           )}
         </AnimatePresence>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 import { motion, AnimatePresence, type Variants } from 'framer-motion';
 import {
   ArrowLeftRight,
@@ -90,18 +91,10 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
-// Mock team names mapped by id for display
-const MOCK_TEAMS: Record<string, { name: string; logo?: string }> = {
-  team_alpha: { name: 'Alpha Esports', logo: undefined },
-  team_bravo: { name: 'Bravo Gaming', logo: undefined },
-  team_charlie: { name: 'Charlie Squad', logo: undefined },
-};
+// Os nomes das equipas vêm do catálogo real.
 
-const MOCK_PLAYERS: Record<string, { username: string; avatar?: string }> = {
-  player_1: { username: 'ShadowHunter', avatar: undefined },
-  player_2: { username: 'NightFury', avatar: undefined },
-  player_3: { username: 'StormBreaker', avatar: undefined },
-};
+
+const PLAYER_NAMES: Record<string, { username: string; avatar?: string }> = {};
 
 // ============================================================
 // ANIMATION VARIANTS
@@ -174,6 +167,7 @@ function StatsCardSkeleton() {
 // ============================================================
 
 export default function TransfersPage() {
+  const { user } = useAuth();
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [teams, setTeams] = useState<EsportTeam[]>([]);
   const [loading, setLoading] = useState(true);
@@ -188,9 +182,9 @@ export default function TransfersPage() {
   const [formFee, setFormFee] = useState('');
   const [formMessage, setFormMessage] = useState('');
 
-  // Current user mock (in production, comes from auth)
-  const currentUserId = 'mock_user_001';
-  const isTeamOwner = true; // Mock: user is a team owner
+  const TEAM_NAMES = Object.fromEntries(teams.map(team => [team.id, { name: team.name, logo: team.logo_url }]));
+  const currentUserId = user?.id || '';
+  const isTeamOwner = !!user && teams.some(team => team.owner_id === user.id);
 
   // Fetch transfers and teams on mount
   useEffect(() => {
@@ -223,9 +217,9 @@ export default function TransfersPage() {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       result = result.filter(t => {
-        const playerName = MOCK_PLAYERS[t.player_user_id]?.username?.toLowerCase() || t.player_user_id.toLowerCase();
-        const fromTeam = MOCK_TEAMS[t.from_team_id || '']?.name?.toLowerCase() || '';
-        const toTeam = MOCK_TEAMS[t.to_team_id || '']?.name?.toLowerCase() || '';
+        const playerName = PLAYER_NAMES[t.player_user_id]?.username?.toLowerCase() || t.player_user_id.toLowerCase();
+        const fromTeam = TEAM_NAMES[t.from_team_id || '']?.name?.toLowerCase() || '';
+        const toTeam = TEAM_NAMES[t.to_team_id || '']?.name?.toLowerCase() || '';
         const msg = (t.message || '').toLowerCase();
         return playerName.includes(q) || fromTeam.includes(q) || toTeam.includes(q) || msg.includes(q);
       });
@@ -499,13 +493,13 @@ export default function TransfersPage() {
             >
               <AnimatePresence mode="popLayout">
                 {filteredTransfers.map(transfer => {
-                  const playerInfo = MOCK_PLAYERS[transfer.player_user_id] || {
+                  const playerInfo = PLAYER_NAMES[transfer.player_user_id] || {
                     username: transfer.player_user_id,
                   };
-                  const fromTeam = MOCK_TEAMS[transfer.from_team_id || ''] || {
+                  const fromTeam = TEAM_NAMES[transfer.from_team_id || ''] || {
                     name: transfer.from_team_id || 'Sem equipa',
                   };
-                  const toTeam = MOCK_TEAMS[transfer.to_team_id || ''] || {
+                  const toTeam = TEAM_NAMES[transfer.to_team_id || ''] || {
                     name: transfer.to_team_id || 'Equipa destino',
                   };
 

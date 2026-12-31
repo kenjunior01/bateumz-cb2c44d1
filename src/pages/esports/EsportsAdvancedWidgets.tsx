@@ -161,7 +161,8 @@ export function PollWidget() {
 // ─────────────────────────────────────────────────────────────
 export function PrizePoolWidget() {
   const pool = useMemo(() => getPrizePool(), []);
-  const pct = Math.min(100, ((pool.base + pool.crowdfunding) / pool.meta) * 100);
+  const pct = pool.meta > 0 ? Math.min(100, ((pool.base + pool.crowdfunding) / pool.meta) * 100) : 0;
+  if (pool.meta === 0) return null;
 
   return (
     <div className="bg-white/[0.03] backdrop-blur-xl border border-white/[0.06] rounded-2xl p-5" data-testid="widget-prize-pool">

@@ -501,7 +501,7 @@ export default function P2PBetArena({ onScore, liveCode }: Props) {
   const inProgressBets = myBets.filter(b => b.status === 'in_progress');
   const completedBets = myBets.filter(b => b.status === 'completed').slice(0, 20);
 
-  /* ---- Leaderboard (mock from completed bets) ---- */
+  /* ---- Leaderboard from completed bets ---- */
   const leaderboardMap = new Map<string, { name: string; region: string; wins: number; losses: number; wagered: number }>();
   bets.filter(b => b.status === 'completed').forEach(b => {
     const addPlayer = (id: string, name: string, region: string, isWinner: boolean) => {

@@ -78,8 +78,7 @@ export default function Arena() {
   const [period, setPeriod] = useState<Period>("global");
   const [missions, setMissions] = useState(loadMissions);
   const [tick, setTick] = useState(0);
-  const [rankRows, setRankRows] = useState<{ name: string; pts: number; wr: number; trend: number; demo: boolean }[]>([]);
-  const [rankDemo, setRankDemo] = useState(false);
+  const [rankRows, setRankRows] = useState<{ name: string; pts: number;  }[]>([]);
 
   // relógio dos countdowns
   useEffect(() => { const iv = setInterval(() => setTick(t => t + 1), 1000); return () => clearInterval(iv); }, []);
@@ -115,17 +114,12 @@ export default function Arena() {
           setRankRows((data as any[]).map((r, i) => ({
             name: `Herói ${String(r.user_id || "??").slice(0, 6)}`,
             pts: r.points || 0,
-            wr: 0,
-            trend: 0,
-            demo: false,
           })));
-          setRankDemo(false);
         } else {
           setRankRows([]);
-          setRankDemo(false);
         }
       } catch {
-        if (!dead) { setRankRows([]); setRankDemo(false); }
+        if (!dead) { setRankRows([]); }
       }
     })();
     return () => { dead = true; };
@@ -411,7 +405,7 @@ export default function Arena() {
                 );
               })}
             </div>
-            {rankDemo && <p className="text-[9px] text-slate-600 mt-2 text-center">Pré-visualização com dados de demonstração — liga-se aos resultados reais em produção.</p>}
+            {rankRows.length === 0 && <p className="text-xs text-slate-400 text-center">Sem resultados disponíveis.</p>}
           </section>
         )}
 

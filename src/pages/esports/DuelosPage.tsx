@@ -52,12 +52,6 @@ if (typeof window !== 'undefined') {
   document.addEventListener('touchstart', initAudioOnInteraction, { once: true });
 }
 
-// ============================================================
-// Sem listas de demonstração
-// ============================================================
-
-const EMPTY_OPEN_DUELS: P2PChallenge[] = [];
-
 const GROUP_CHALLENGES: P2PChallenge[] = [];
 
 const MY_CHALLENGES: P2PChallenge[] = [];

@@ -128,12 +128,7 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 
 export const DEFAULT_LADDER = [100, 200, 300, 500, 1000, 2000, 4000, 8000, 16000, 32000];
 
-export const DEFAULT_SEGMENTS = (): WheelSegment[] => [
-  { id: uid(), label: "Voucher 500 MZN", color: SEGMENT_PALETTE[7], weight: 3, cost: 500, active: true },
-  { id: uid(), label: "Produto da loja", color: SEGMENT_PALETTE[5], weight: 2, cost: 800, active: true },
-  { id: uid(), label: "Desconto 25%", color: SEGMENT_PALETTE[9], weight: 3, cost: 150, active: true },
-  { id: uid(), label: "Tente outra vez", color: "#3f3f46", weight: 2, cost: 0, active: true },
-];
+export const DEFAULT_SEGMENTS = (): WheelSegment[] => [];
 
 export const DEFAULT_QUESTIONS = (): QuizQuestion[] => [
   { id: uid(), question: "Qual é a capital de Moçambique?", options: ["Maputo", "Matola", "Beira", "Nampula"], correct: 0, explanation: "Maputo é a capital desde a independência." },
@@ -141,13 +136,7 @@ export const DEFAULT_QUESTIONS = (): QuizQuestion[] => [
   { id: uid(), question: "Qual destes é um cereal muito consumido em Moçambique?", options: ["Caju", "Xima (milho)", "Camarão", "Coco"], correct: 1 },
 ];
 
-export const DEFAULT_ENTRIES = () => [
-  { user: "ana_silva", text: "Quero ganhar! 🔥" },
-  { user: "joao_m", text: "Participando desde Beira" },
-  { user: "fatima_k", text: "Adoro esta loja" },
-  { user: "tarcisio_z", text: "Boa sorte a todos" },
-  { user: "linda_a", text: "Já é a 3ª live que vejo" },
-];
+export const DEFAULT_ENTRIES = (): { user: string; text: string }[] => [];
 
 export function defaultStageConfig(liveId: string, game: StageGameKind = "roleta"): StageConfig {
   return {
@@ -159,7 +148,7 @@ export function defaultStageConfig(liveId: string, game: StageGameKind = "roleta
     entries: DEFAULT_ENTRIES(),
     questions: DEFAULT_QUESTIONS(),
     ladder: [...DEFAULT_LADDER],
-    budget: { enabled: true, total: 5000, spent: 0, currency: "MZN" },
+    budget: { enabled: true, total: 0, spent: 0, currency: "MZN" },
     compliance: {
       platforms: ["instagram", "facebook"],
       minAge: "18",

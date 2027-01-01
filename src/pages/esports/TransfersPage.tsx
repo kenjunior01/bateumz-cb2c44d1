@@ -91,11 +91,6 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
-// Os nomes das equipas vêm do catálogo real.
-
-
-const PLAYER_NAMES: Record<string, { username: string; avatar?: string }> = {};
-
 // ============================================================
 // ANIMATION VARIANTS
 // ============================================================
@@ -217,7 +212,7 @@ export default function TransfersPage() {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       result = result.filter(t => {
-        const playerName = PLAYER_NAMES[t.player_user_id]?.username?.toLowerCase() || t.player_user_id.toLowerCase();
+        const playerName = t.player_user_id.toLowerCase();
         const fromTeam = TEAM_NAMES[t.from_team_id || '']?.name?.toLowerCase() || '';
         const toTeam = TEAM_NAMES[t.to_team_id || '']?.name?.toLowerCase() || '';
         const msg = (t.message || '').toLowerCase();
@@ -493,7 +488,7 @@ export default function TransfersPage() {
             >
               <AnimatePresence mode="popLayout">
                 {filteredTransfers.map(transfer => {
-                  const playerInfo = PLAYER_NAMES[transfer.player_user_id] || {
+                  const playerInfo = {
                     username: transfer.player_user_id,
                   };
                   const fromTeam = TEAM_NAMES[transfer.from_team_id || ''] || {
@@ -516,7 +511,7 @@ export default function TransfersPage() {
                           <div className="flex items-start justify-between gap-4 mb-4">
                             <div className="flex items-center gap-3 min-w-0">
                               <Avatar className="h-10 w-10 ring-2 ring-white/10">
-                                <AvatarImage src={playerInfo.avatar} alt={playerInfo.username} />
+                                
                                 <AvatarFallback className="bg-purple-600/30 text-purple-300 text-sm font-semibold">
                                   {getInitials(playerInfo.username)}
                                 </AvatarFallback>

@@ -5,16 +5,8 @@
 // jogo: pódios numa pista, caixas «?», balões estourados na
 // batalha, vitórias online… O jogador cumpre, CLAMA as moedas.
 //
-// REGRA DA CASA (honestidade):
-// · SEM CONTAS DE EMPRESA ainda — o catálogo vive no APARELHO
-//   (`bateu_desafios_v1`) e a Sala de Patrocínios cria desafios
-//   de demonstração (`bateu_desafios_custom_v1`) com o MEU
-//   mecanismo real (validação, metas, prémios, claim 1×). Nada
-//   finge backend: a nota está na UI.
-// · SEGURO EM NODE — todo o acesso a localStorage é guardado e
-//   as suítes importam isto sem browser (usa o shim do teste).
-// · NÚCLEO PURO — nenhuma função toca React/three/DOM.
-// =============================================================
+// Sem catálogos nem patrocínios de demonstração.
+// Progresso real dos jogos permanece separado.
 
 // ── empresa patrocinadora ─────────────────────────────────────
 export interface EmpresaPatro {
@@ -266,7 +258,7 @@ export function validaInputDesafio(i: InputDesafio): { sim: boolean; motivo: str
   return { sim: true, motivo: "" };
 }
 
-/** Cria o desafio personalizado (demonstração no aparelho) e devolve-o. */
+/** A criação local de patrocínios de demonstração foi retirada. */
 export function criarDesafio(input: InputDesafio): { d: DesafioEmpresa | null; motivo: string } {
   const v = validaInputDesafio(input);
   if (!v.sim) return { d: null, motivo: v.motivo };

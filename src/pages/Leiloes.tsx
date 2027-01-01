@@ -22,7 +22,7 @@ import Footer from "@/components/Footer";
  * Leilões — Casa de Leilões ao Vivo da Bateu.
  * Itens raros do mundo, créditos, pacotes de dados, bens de empresas
  * e exclusivos. Lances em tempo real, anti-snipe e compra imediata.
- * Jogável sem registo (saldo demo), como nos jogos da plataforma.
+ * Sem catálogos nem saldos fictícios.
  */
 
 const ACCENT = "#ff7b00";

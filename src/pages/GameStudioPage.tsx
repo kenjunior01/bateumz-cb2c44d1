@@ -19,11 +19,12 @@ import { Input } from "@/components/ui/input";
 const GameStudioPage = () => {
   const { liveId: paramId } = useParams();
   const navigate = useNavigate();
-  const [liveId, setLiveId] = useState(() => paramId || localStorage.getItem("bw_stage_cfg_last") || "demo");
+  const [liveId, setLiveId] = useState(() => paramId || (localStorage.getItem("bw_stage_cfg_last") === "demo" ? "" : localStorage.getItem("bw_stage_cfg_last")) || "");
   const [cfg, setCfg] = useState<StageConfig | null>(null);
   const [idDraft, setIdDraft] = useState(liveId);
 
   useEffect(() => {
+    if (!liveId || liveId === "demo") { setCfg(null); return; }
     const g: StageGameKind = "roleta";
     setCfg(loadOrCreateStageConfig(liveId, g));
     setIdDraft(liveId);
@@ -53,7 +54,7 @@ const GameStudioPage = () => {
       <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3">
         <span className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground"><Radio className="h-3.5 w-3.5 text-red-500" />Sessão da live</span>
         <Input value={idDraft} onChange={(e) => setIdDraft(e.target.value)} className="h-8 w-44 text-xs" placeholder="id da live" data-testid="studio-session-input" />
-        <Button size="sm" variant="secondary" onClick={() => setLiveId(idDraft.trim() || "demo")} data-testid="studio-session-switch">Trocar sessão</Button>
+        <Button size="sm" variant="secondary" disabled={!idDraft.trim() || idDraft.trim() === "demo"} onClick={() => setLiveId(idDraft.trim())} data-testid="studio-session-switch">Trocar sessão</Button>
         <span className="text-[10px] text-muted-foreground">A configuração fica guardada neste dispositivo (o mesmo que abre o palco).</span>
       </div>
 

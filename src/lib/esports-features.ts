@@ -107,46 +107,10 @@ export interface H2H {
 }
 
 // ------------------------------------------------------------
-// Não há equipas de demonstração.
-// ------------------------------------------------------------
-
-const EQUIPAS_BASE: { id: string; nome: string; tag: string; emoji: string; base: number; v: number; d: number; kills: number; deaths: number; torque: number; }[] = [];
-
-const FORMAS: ("W" | "L" | "D")[][] = [
-  ["W", "W", "W", "L", "W"],
-  ["W", "W", "L", "W", "W"],
-  ["L", "W", "W", "W", "L"],
-  ["W", "L", "W", "L", "W"],
-  ["L", "L", "W", "W", "L"],
-  ["W", "L", "L", "W", "L"],
-  ["L", "W", "L", "L", "W"],
-  ["L", "L", "L", "W", "L"],
-];
-
-const DELTAS = [2, 1, -1, 3, -2, 1, -3, 2];
-
-// ------------------------------------------------------------
 // POWER RANKINGS
 // ------------------------------------------------------------
 
 export function getPowerRankings(): PowerRankTeam[] { return []; }
-
-// ------------------------------------------------------------
-// FANTASY ESPORTS
-// ------------------------------------------------------------
-
-const JOGADORES_BASE: Omit<FantasyJogador, "pontos_ultima" | "forma">[] = [];
-
-const FORMAS_PONTOS = [
-  [82, 74, 91, 66, 79], [70, 66, 78, 71, 69],
-  [85, 72, 64, 80, 72], [55, 61, 48, 66, 62],
-  [68, 60, 72, 65, 70], [61, 55, 66, 58, 63],
-  [72, 68, 61, 70, 66], [50, 58, 47, 62, 55],
-  [62, 55, 66, 60, 58], [75, 70, 78, 66, 72],
-  [66, 58, 61, 70, 62], [54, 60, 52, 58, 56],
-  [52, 48, 55, 50, 54], [45, 52, 48, 55, 49],
-  [58, 62, 55, 60, 57], [42, 50, 46, 55, 48],
-];
 
 export const FANTASY_ORCAMENTO = 100; // MZN fantasy
 export const FANTASY_SLOTS = 5;
@@ -226,8 +190,6 @@ export function getLigaFantasy(): FantasyLigaUser[] { return []; }
 // ------------------------------------------------------------
 
 const POLLS_KEY = "bateu_polls_votos_v1";
-
-const POLLS_BASE: Omit<Poll, "meu_voto">[] = [];
 
 function votosMeus(): Record<string, string> {
   try {

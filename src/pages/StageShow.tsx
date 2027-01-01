@@ -23,7 +23,7 @@ const GAME_ICONS: Record<StageGameKind, typeof Disc3> = {
 };
 
 const StageShow = () => {
-  const { liveId = "demo" } = useParams();
+  const { liveId = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const clean = params.get("clean") === "1";
@@ -32,6 +32,7 @@ const StageShow = () => {
   const [cfg, setCfg] = useState<StageConfig | null>(null);
 
   useEffect(() => {
+    if (!liveId || liveId === "demo") return;
     const g: StageGameKind = gameFromUrl === "quiz" || gameFromUrl === "comentarios" ? gameFromUrl : "roleta";
     const loaded = loadOrCreateStageConfig(liveId, g);
     // o jogo pedido na URL prevalece (links do dashboard/estúdio abrem o jogo certo)
@@ -56,6 +57,10 @@ const StageShow = () => {
     const el = document.querySelector("[data-page-stage]") as HTMLElement | null;
     try { el?.requestFullscreen?.(); } catch { /* ignore */ }
   };
+
+  if (!liveId || liveId === "demo") {
+    return <div className="grid min-h-[100dvh] place-items-center text-muted-foreground">Indica uma sessão real no estúdio.</div>;
+  }
 
   if (!cfg) {
     return (

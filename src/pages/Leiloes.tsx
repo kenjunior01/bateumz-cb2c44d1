@@ -309,7 +309,7 @@ export default function Leiloes() {
           <div className="text-center py-20" data-testid="leiloes-empty">
             <Gavel className="h-12 w-12 mx-auto text-zinc-700 mb-4" />
             <h3 className="text-lg font-black text-zinc-400">Sem leilões nesta secção</h3>
-            <p className="text-sm text-zinc-600 mt-1">Volta em breve — novos leilões abrem todos os dias às 12h e 19h.</p>
+            <p className="text-sm text-zinc-600 mt-1">Os leilões aparecerão quando forem disponibilizados.</p>
             {/* ⭐ REA: empty state com ação real */}
             {aba !== "agendados" && porAba.agendados.length > 0 && (
               <button

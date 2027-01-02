@@ -315,6 +315,6 @@
 - [x] Executar novo scan e atualizar somente o achado selecionado com `manage_security_finding` — scan sem problemas; tipos e build válidos.
 
 ## Conteúdo real — remoção de demonstrações
-- [ ] Remover catálogos e listas fictícias, incluindo leilões, duelos, rankings, conquistas e patrocinadores inventados.
-- [ ] Retirar contagens, avatares e temporizadores que simulam atividade; preservar dados reais e conteúdo dos jogos.
-- [ ] Verificar tipos, testes focados e páginas públicas após a limpeza.
+- [x] Remover catálogos e listas fictícias, incluindo leilões, duelos, rankings, conquistas e patrocinadores inventados.
+- [x] Retirar contagens, avatares e temporizadores que simulam atividade; preservar dados reais e conteúdo dos jogos.
+- [x] Verificar tipos, testes focados e páginas públicas após a limpeza — build OK; 6 testes passaram; leilões, marketplace, ranking, estúdio e palco verificados no navegador, incluindo leilões no telemóvel.

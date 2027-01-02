@@ -111,13 +111,6 @@ function guardarEstado(e: EstadoDesafios): void {
 }
 
 export function lerCustom(): DesafioEmpresa[] {
-  try {
-    const raw = lsLer(CHAVE_CUSTOM);
-    if (raw) {
-      const lista = JSON.parse(raw) as DesafioEmpresa[];
-      if (Array.isArray(lista)) return lista.filter((d) => d && d.id && d.empresa && d.meta);
-    }
-  } catch { /* corrupto → vazio */ }
   return [];
 }
 
@@ -260,33 +253,5 @@ export function validaInputDesafio(i: InputDesafio): { sim: boolean; motivo: str
 
 /** A criação local de patrocínios de demonstração foi retirada. */
 export function criarDesafio(input: InputDesafio): { d: DesafioEmpresa | null; motivo: string } {
-  const v = validaInputDesafio(input);
-  if (!v.sim) return { d: null, motivo: v.motivo };
-  const slug = input.empresaNome.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 16) || "empresa";
-  const iniciais = input.empresaNome.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "EM";
-  const empresa: EmpresaPatro = {
-    id: `${slug}-${Date.now().toString(36)}`,
-    nome: input.empresaNome.trim(),
-    sector: (input.sector || "Patrocínio").trim().slice(0, 24),
-    cor: CORES_MARCA[Math.floor(Math.random() * CORES_MARCA.length)],
-    iniciais: iniciais.slice(0, 3),
-    tagline: "Patrocinador oficial do Circuito das Lendas.",
-  };
-  const d: DesafioEmpresa = {
-    id: `custom-${empresa.id}`,
-    empresa,
-    titulo: input.titulo.trim(),
-    desc: input.desc.trim(),
-    meta: input.meta,
-    premioMoedas: Math.round(input.premioMoedas),
-    premioXp: Math.max(10, Math.round(input.premioMoedas / 8)),
-    nivelMin: Math.round(input.nivelMin),
-    criadoEm: Date.now(),
-    personalizado: true,
-  };
-  const lista = lerCustom();
-  if (lista.length >= 24) lista.shift(); // teto honesto do aparelho
-  lista.push(d);
-  guardarCustom(lista);
-  return { d, motivo: "" };
+  return { d: null, motivo: "Os patrocínios de demonstração foram retirados." };
 }

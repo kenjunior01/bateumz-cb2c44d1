@@ -170,6 +170,28 @@ export function loadStageConfig(liveId: string): StageConfig | null {
     if (!raw) return null;
     const cfg = JSON.parse(raw) as StageConfig;
     if (!cfg || !Array.isArray(cfg.segments)) return null;
+    // Remove apenas o conjunto original de demonstração, não entradas do organizador.
+    const oldEntries = [
+      ["ana_silva", "Quero ganhar! 🔥"],
+      ["joao_m", "Participando desde Beira"],
+      ["fatima_k", "Adoro esta loja"],
+      ["tarcisio_z", "Boa sorte a todos"],
+      ["linda_a", "Já é a 3ª live que vejo"],
+    ];
+    if (cfg.entries?.length === oldEntries.length && oldEntries.every(([user, text]) =>
+      cfg.entries.some(entry => entry.user === user && entry.text === text))) {
+      cfg.entries = [];
+    }
+    const oldSegments = [
+      ["Voucher 500 MZN", 3, 500], ["Produto da loja", 2, 800],
+      ["Desconto 25%", 3, 150], ["Tente outra vez", 2, 0],
+    ] as const;
+    if (!cfg.draws?.length && cfg.segments.length === oldSegments.length &&
+      oldSegments.every(([label, weight, cost]) => cfg.segments.some(segment =>
+        segment.label === label && segment.weight === weight && segment.cost === cost))) {
+      cfg.segments = [];
+      if (cfg.budget.total === 5000 && cfg.budget.spent === 0) cfg.budget.total = 0;
+    }
     return cfg;
   } catch {
     return null;
